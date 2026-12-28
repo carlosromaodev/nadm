@@ -4,12 +4,20 @@
 .screen-content { min-width: 0; overflow-wrap: anywhere; scroll-padding-block: 16px; }
 .screen-header, .screen-footer { min-width: 0; }
 .nav-brand { display: none; }
+.nav-desktop-only { display: none !important; }
+.content-desktop-actions { display: none; }
+.profile-desktop { display: none; }
 .skip-link { position: fixed; z-index: 100; top: 8px; left: 8px; transform: translateY(-200%); border-radius: 12px; padding: 12px 18px; background: var(--color-lime); color: var(--color-lime-ink); font-weight: 900; }
 .skip-link:focus { transform: none; }
 .adaptive-grid > *, .workspace-grid > *, .split-layout > * { min-width: 0; }
 .adaptive-grid { display: grid; gap: 12px; }
 
 @media (min-width: 600px) {
+  /* Forms keep a readable measure; this is not a device frame. */
+  .app-screen:has(> .onboarding-content) > :is(.screen-header, .screen-content, .screen-footer) { width: min(100%, 520px); margin-inline: auto; padding-inline: 18px; }
+  .app-screen:has(> .delivery-content) > :is(.screen-header, .screen-content, .screen-footer) { width: min(100%, 720px); margin-inline: auto; padding-inline: 18px; }
+  .app-screen:has(> :is(.onboarding-content, .delivery-content)) > .screen-footer > button { width: 100%; }
+  .app-screen:has(> :is(.onboarding-content, .delivery-content)) > .screen-footer > p { text-align: center; }
   .screen-header { padding: max(20px, env(safe-area-inset-top)) 24px 18px; }
   .screen-content { padding: 8px 24px 24px; }
   .screen-footer { padding: 16px 24px max(16px, env(safe-area-inset-bottom)); }
@@ -21,20 +29,21 @@
 }
 
 @media (min-width: 1024px) {
-  .app-screen:has(> .app-nav) { display: grid; grid-template-columns: 208px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .app-screen:has(> .app-nav) { display: grid; grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
   .app-screen:has(> .app-nav) > .screen-header { grid-area: 1 / 2; }
   .app-screen:has(> .app-nav) > .screen-content { grid-area: 2 / 2; }
   .app-screen:has(> .app-nav) > .screen-footer { grid-area: 3 / 2; }
-  .app-nav { grid-area: 1 / 1 / 4 / 2; display: flex; flex-direction: column; gap: 8px; padding: 28px 16px; border-top: 0; border-right: 1px solid var(--color-line); background: var(--color-surface); overflow: auto; }
+  .app-nav { grid-area: 1 / 1 / 4 / 2; display: flex; flex-direction: column; gap: 5px; padding: 28px 18px; border-top: 0; border-right: 1px solid var(--color-line); background: var(--color-surface); overflow: auto; }
   .nav-brand { display: flex; flex-direction: column; padding: 0 16px 32px; }
   .nav-brand > span { font-size: 32px; line-height: 1.2; font-weight: 1000; letter-spacing: -.06em; }
   .nav-brand > small { margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--color-dim); }
   .app-nav > a { flex-direction: row; gap: 12px; align-items: center; min-height: 52px; padding: 10px 12px; font-size: 14px; }
   .app-nav > a > span { width: 32px; height: 32px; }
   .app-nav > a[aria-current='page'] { background: var(--color-lime); color: var(--color-lime-ink); }
-  .screen-header { padding: 24px 32px 20px; }
-  .screen-content { padding: 8px 32px 32px; }
-  .screen-footer { padding-inline: 32px; }
+  .nav-desktop-only { display: flex !important; }
+  .screen-header { padding: 28px 40px 20px; }
+  .screen-content { padding: 8px 40px 40px; }
+  .screen-footer { padding-inline: 40px; }
   .workspace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
   .workspace-wide { grid-column: 1 / -1; }
   .split-layout { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.6fr); gap: 32px; align-items: start; }
@@ -44,6 +53,68 @@
   .form-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-content: start; align-items: start; }
   .form-layout > * { min-width: 0; }
   .form-layout > dialog { grid-column: 1 / -1; }
+  .studio-dashboard { max-width: 1440px; }
+  .studio-summary { display: grid; grid-template-columns: minmax(360px, 1.35fr) minmax(360px, 1fr); gap: 16px; }
+  .studio-summary .studio-metrics { margin-top: 0; }
+  .studio-summary .studio-metrics > * { display: flex; min-height: 100%; flex-direction: column; justify-content: center; padding: 22px; }
+  .studio-workspace { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, .8fr); gap: 28px; align-items: start; }
+  .content-view-content { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, .7fr); gap: 32px; max-width: 1440px; }
+  .content-view-main { min-width: 0; }
+  .content-desktop-actions { display: block; position: sticky; top: 8px; }
+  .app-screen:has(.content-view-content) > .screen-footer { display: none; }
+  .public-profile-content { padding-top: 0; }
+  .profile-mobile-flow { display: none; }
+  .profile-desktop { display: block; max-width: 1440px; margin: 0 auto; }
+  .profile-desktop-hero { position: relative; display: flex; min-height: 290px; align-items: flex-end; gap: 24px; overflow: hidden; border: 1px solid var(--color-line); border-radius: 30px; padding: 34px; background: linear-gradient(120deg, var(--color-surface2), var(--color-surface)); }
+  .profile-desktop-hero::after { position: absolute; inset: 0; content: ''; background: linear-gradient(90deg, rgb(8 19 12 / .82), rgb(8 19 12 / .25)); }
+  .profile-desktop-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .5; }
+  .profile-desktop-hero > div { z-index: 1; min-width: 0; }
+  .profile-desktop-hero h1 { margin-top: 12px; color: #f6f8f3; font-size: clamp(42px, 5vw, 68px); line-height: 1; font-weight: 1000; letter-spacing: -.055em; }
+  .profile-desktop-hero p { margin-top: 8px; color: rgb(246 248 243 / .76); font-size: 13px; font-weight: 800; }
+  .profile-hero-actions { margin-left: auto; display: flex; flex-shrink: 0; gap: 10px; }
+  .profile-desktop-layout { display: grid; grid-template-columns: 344px minmax(0, 1fr); gap: 32px; margin-top: 28px; align-items: start; }
+  .profile-desktop-side { position: sticky; top: 0; border: 1px solid var(--color-line); border-radius: 28px; padding: 24px; background: var(--color-surface); }
+  .profile-desktop-main h2 { font-size: 27px; font-weight: 1000; letter-spacing: -.035em; }
+  .profile-content-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+  .profile-content-grid > a { min-width: 0; }
+  .profile-content-grid > a > span { display: flex; aspect-ratio: 4 / 3; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--color-line); border-radius: 20px; background: var(--color-surface2); }
+  .profile-content-grid img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }.profile-content-grid a:hover img { transform: scale(1.04); }
+  .profile-content-grid strong { display: block; overflow: hidden; margin-top: 9px; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }.profile-content-grid small { display: block; margin-top: 2px; color: var(--color-dim); font-size: 10px; font-weight: 800; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   v8 · quadro `criar`: o registo em secretária.
+
+   Duas colunas. À esquerda a prévia do que se está a montar e a lista inteira
+   de passos; à direita o passo actual, com o mesmo cabeçalho e a mesma acção do
+   telemóvel. Abaixo de 1024px nada disto existe: o passo ocupa o ecrã todo, que
+   é como o telemóvel o desenha.
+
+   Fica aqui, e não no ficheiro de fidelidade, porque **substitui** a largura de
+   leitura de 520px que a regra dos 600px impõe — e duas regras da mesma força em
+   ficheiros diferentes decidem-se pela ordem de importação, que não se controla.
+   ───────────────────────────────────────────────────────────────────────── */
+@media (min-width: 1024px) {
+  .app-screen:has(> .onboarding-content) > :is(.screen-header, .screen-content, .screen-footer) { width: min(100%, 1180px); padding-inline: 36px; }
+  .app-screen:has(> .onboarding-content) > :is(.screen-header, .screen-footer) { padding-left: 392px; }
+  .app-screen:has(> .onboarding-content) > .screen-content { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 36px; align-items: start; }
+  .app-screen:has(> .onboarding-content) > .screen-footer > button { width: 100%; min-width: 0; }
+
+  .p22-desktop-rail { position: sticky; top: 4px; display: flex; flex-direction: column; gap: 18px; padding: 22px; border: 1px solid var(--color-line); border-radius: 30px; background: var(--color-surface); }
+  .p22-desktop-rail .p22-profile-build { margin: 0; }
+  .p22-rail-intro h2 { font-size: 19px; font-weight: 1000; letter-spacing: -.03em; }
+  .p22-rail-intro p { margin-top: 8px; color: var(--color-dim); font-size: 12.5px; font-weight: 700; line-height: 1.55; }
+
+  .p22-steps { display: flex; flex-direction: column; gap: 2px; padding-top: 18px; border-top: 1px solid var(--color-line); }
+  .p22-step-line { display: flex; align-items: center; gap: 11px; min-height: 30px; color: var(--color-dim); font-size: 12.5px; font-weight: 800; }
+  .p22-step-line i { width: 9px; height: 9px; flex: none; border-radius: 999px; background: var(--color-surface2); }
+  .p22-step-line.is-feito i { background: var(--color-lime); }
+  .p22-step-line.is-agora { color: var(--color-ink); font-weight: 1000; }
+  .p22-step-line.is-agora i { width: 12px; height: 12px; background: var(--color-lime); box-shadow: 0 0 0 5px color-mix(in oklch, var(--color-lime) 22%, transparent); }
+  .p22-step-line.is-por-fazer { opacity: .55; }
+
+  /* A prévia vive na coluna; as cópias que cada passo mostra no telemóvel saem. */
+  .onboarding-content .p22-step .p22-profile-build { display: none; }
 }
 
 /* Small landscape screens and the virtual keyboard must not leave a zero-height

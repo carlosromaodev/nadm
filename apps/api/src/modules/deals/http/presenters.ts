@@ -106,6 +106,7 @@ export function presentDispute(dispute: Dispute) {
 
   return {
     id: props.id,
+    dealId: props.dealId,
     status: props.status,
     resolution: props.resolution,
     reason: props.reason,

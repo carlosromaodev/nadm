@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { LoadError } from '@/components/viewer-ui';
 import { ConfirmSheet } from '@/components/confirm-sheet';
 import { Screen, TituloComVolta } from '@/components/screen';
 import { ACarregar, AvisoSemSessao } from '@/components/states';
@@ -27,6 +28,7 @@ export default function EntregaPage() {
   const [aTrabalhar, setATrabalhar] = useState(false);
   const [aPedirAlteracao, setAPedirAlteracao] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [confirmApproval, setConfirmApproval] = useState(false);
 
   const carregar = useCallback(async () => {
     if (!userId) return;
@@ -43,11 +45,11 @@ export default function EntregaPage() {
 
   if (!ready) return null;
   if (!userId) return <AvisoSemSessao />;
-  if (!deal) return <ACarregar />;
+  if (!deal) return erro ? <Screen header={<TituloComVolta voltarPara={`/deals/${id}`} titulo="Entrega" />}><LoadError message={erro} retry={carregar} /></Screen> : <ACarregar />;
 
   const entrega = deal.deliveries.at(-1);
   const estado = estadoVisual(deal.status, deal.escrowStatus);
-  const podeAprovar = deal.viewerRole === 'buyer' && deal.status === 'DELIVERED';
+  const podeAprovar = deal.viewerRole === 'buyer' && deal.status === 'DELIVERED' && !deal.dispute && !!entrega;
   // Esgotadas as alterações, o botão desaparece em vez de falhar no servidor:
   // o limite tem de ser lido antes, não descoberto depois (RN-044).
   const podePedirAlteracao = podeAprovar && deal.revisionsRemaining > 0;
@@ -78,6 +80,7 @@ export default function EntregaPage() {
       router.push(`/deals/${deal!.id}/avaliar`);
     } catch (error) {
       setErro(error instanceof ApiError ? error.message : 'A aprovação falhou.');
+      setConfirmApproval(false);
       setATrabalhar(false);
     }
   }
@@ -114,7 +117,7 @@ export default function EntregaPage() {
               </Botao>
               <Botao
                 className="h-[54px] flex-[1.3] text-[15px] font-[1000]"
-                onClick={() => void aprovar()}
+                onClick={() => setConfirmApproval(true)}
                 disabled={aTrabalhar}
               >
                 Aprovar
@@ -128,26 +131,17 @@ export default function EntregaPage() {
 
           <p className="mt-2 text-center text-[11px] font-[700] text-dim">
             {!podeAprovar
-              ? 'A entrega foi aprovada e o valor libertado.'
+              ? estado.etiqueta
               : podePedirAlteracao
                 ? 'Ao aprovar, o valor passa para o criador e não volta atrás.'
-                : 'Alterações esgotadas. A partir daqui, só aprovar.'}
+                : 'Alterações esgotadas. Podes aprovar ou pedir ajuda na conversa.'}
           </p>
         </>
       }
     >
       {entrega ? (
         <>
-          <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-[var(--radius-cartao)] bg-[repeating-linear-gradient(135deg,var(--color-surface2)_0_9px,var(--color-surface)_9px_18px)]">
-            <span className="flex size-[58px] items-center justify-center rounded-full bg-lime">
-              <svg viewBox="0 0 24 24" className="ml-[3px] size-6" aria-hidden="true">
-                <polygon points="8,5 19,12 8,19" fill="var(--color-lime-ink)" />
-              </svg>
-            </span>
-            <span className="absolute right-3 bottom-3 rounded-full bg-[color-mix(in_oklch,var(--color-bg)_80%,transparent)] px-2.5 py-[5px] text-[11px] font-[900]">
-              entrega {entrega.version}
-            </span>
-          </div>
+          <section className="v4-card"><p className="rotulo">Entrega {entrega.version} · mensagem do criador</p><p className="mt-4 whitespace-pre-wrap break-words text-[15px] leading-relaxed font-bold">{entrega.note}</p><p className="v4-notice mt-4">Esta entrega contém texto. O envio de ficheiros, pré-visualização com marca de água e download de entregas ainda não estão disponíveis.</p></section>
 
           <div className="mt-2.5 flex items-center gap-2.5 rounded-[20px] border border-line bg-surface px-3.5 py-3">
             <svg viewBox="0 0 24 24" className="size-[18px] shrink-0" aria-hidden="true">
@@ -219,10 +213,11 @@ export default function EntregaPage() {
         </div>
       ) : (
         <p className="mt-2.5 text-center text-[11.5px] font-[700] leading-[1.45] text-dim">
-          A entrega foi aprovada e o valor libertado.
+          {estado.etiqueta}
         </p>
       )}
 
+      {confirmApproval && <ConfirmSheet title="Aprovar e libertar o valor?" confirmLabel="Aprovar entrega" busy={aTrabalhar} onCancel={() => setConfirmApproval(false)} onConfirm={() => void aprovar()}><p>Confirma que recebeste o que foi combinado. O valor passa para o criador e esta aprovação não pode ser desfeita nesta versão.</p></ConfirmSheet>}
       {aPedirAlteracao ? (
         <ConfirmSheet
           title="Pedir alteração"

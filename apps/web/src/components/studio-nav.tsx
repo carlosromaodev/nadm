@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Voltar } from './screen';
+import { ThemeToggle } from './design-v4';
 
 /**
  * O cabeçalho dos ecrãs do estúdio.
@@ -29,7 +30,7 @@ export function StudioHeader({
           <div className="algarismos truncate text-[11.5px] font-[700] text-dim">{subtitulo}</div>
         ) : null}
       </div>
-      {accao ? <div className="flex shrink-0 items-center gap-2">{accao}</div> : null}
+      <div className="flex shrink-0 items-center gap-2"><ThemeToggle />{accao}</div>
     </div>
   );
 }

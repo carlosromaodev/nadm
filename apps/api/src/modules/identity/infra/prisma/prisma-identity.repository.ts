@@ -61,6 +61,9 @@ export class PrismaUsersRepository extends UsersRepository {
       data: { status: 'SUSPENDED', suspendedAt: at, suspensionReason: reason },
     });
   }
+  async setDisplayName(userId: string, displayName: string, tx?: TxContext): Promise<void> {
+    await clientFrom(this.prisma, tx).user.update({ where: { id: userId }, data: { displayName } });
+  }
 
   async reinstate(userId: string, tx?: TxContext): Promise<void> {
     // As colunas voltam a `null` porque o `CHECK` da migração 019 não admite

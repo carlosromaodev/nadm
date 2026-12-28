@@ -12,9 +12,9 @@ export function loginHref(next: string): string {
 }
 
 export function isCreatorRoute(path: string): boolean {
-  return path === '/wallet' || path === '/estudio' || path.startsWith('/estudio/');
+  return path === '/wallet' || path.startsWith('/wallet/') || path === '/estudio' || path.startsWith('/estudio/');
 }
 
 export function isPrivateRoute(path: string): boolean {
-  return isCreatorRoute(path) || ['/inicio', '/meu', '/conversas', '/notificacoes', '/seguranca', '/definicoes', '/marca'].some(base => path === base || path.startsWith(base + '/')) || path === '/deals' || path.startsWith('/deals/');
+  return path === '/admin' || path.startsWith('/admin/') || isCreatorRoute(path) || ['/inicio', '/meu', '/conversas', '/notificacoes', '/seguranca', '/definicoes', '/marca'].some(base => path === base || path.startsWith(base + '/')) || path === '/deals' || path.startsWith('/deals/');
 }

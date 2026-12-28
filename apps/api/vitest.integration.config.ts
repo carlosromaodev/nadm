@@ -26,6 +26,8 @@ export default defineConfig({
       DEAL_DEADLINE_SWEEP_MS: '0',
       RECONCILIATION_SWEEP_MS: '0',
       OUTBOX_SWEEP_MS: '0',
+      SMS_PROVIDER: 'fake',
+      SOCIAL_METRICS_PROVIDER: 'fake',
     },
     include: ['test/**/*.e2e-spec.ts'],
     testTimeout: 30_000,

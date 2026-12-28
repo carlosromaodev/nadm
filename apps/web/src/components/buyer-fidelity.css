@@ -1,0 +1,90 @@
+/* P11: a área pessoal do espectador; P40: biblioteca completa. */
+.buyer-main-header { padding-top:2px; }
+.buyer-title-row { display:flex; align-items:center; gap:8px; }
+.buyer-title-row h1 { flex:1; margin:0; font-size:24px; font-weight:1000; line-height:1.15; letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
+.buyer-header-actions { display:flex; flex:none; align-items:center; gap:8px; }
+.buyer-tabs { position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:12px; padding:4px; border:1px solid var(--color-line); border-radius:999px; background:var(--color-wash); isolation:isolate; }
+.buyer-tab-indicator { position:absolute; z-index:-1; top:4px; bottom:4px; left:4px; width:calc((100% - 8px)/3); border-radius:999px; background:var(--color-lime); transform:translateX(calc(var(--buyer-tab,0)*100%)); transition:transform .34s cubic-bezier(.2,.8,.2,1); }
+.buyer-tabs button { min-width:0; min-height:38px; border:0; border-radius:999px; background:transparent; color:var(--color-dim); font-size:12.5px; font-weight:900; }
+.buyer-tabs button[aria-selected='true'] { color:var(--color-lime-ink); }
+.buyer-page { max-width:100%; }
+.buyer-panel { max-width:960px; margin:0 auto; animation:buyer-rise .4s cubic-bezier(.2,.8,.2,1) both; }
+.buyer-overview-list,.buyer-order-list,.buyer-content-list { display:flex; flex-direction:column; gap:9px; }
+.buyer-overview-list > *,.buyer-order-list > *,.buyer-content-list > *,.buyer-thread-list > * { animation:buyer-rise .4s cubic-bezier(.2,.8,.2,1) both; }
+.buyer-overview-list > :nth-child(2),.buyer-order-list > :nth-child(2),.buyer-content-list > :nth-child(2),.buyer-thread-list > :nth-child(2) { animation-delay:45ms; }
+.buyer-overview-list > :nth-child(3),.buyer-order-list > :nth-child(3),.buyer-content-list > :nth-child(3),.buyer-thread-list > :nth-child(3) { animation-delay:90ms; }
+.buyer-overview-list > :nth-child(4),.buyer-order-list > :nth-child(4),.buyer-content-list > :nth-child(4),.buyer-thread-list > :nth-child(4) { animation-delay:135ms; }
+.buyer-overview-list > :nth-child(n+5),.buyer-order-list > :nth-child(n+5),.buyer-content-list > :nth-child(n+5),.buyer-thread-list > :nth-child(n+5) { animation-delay:180ms; }
+.buyer-compact-row { display:flex; min-height:76px; align-items:center; gap:11px; padding:11px 13px; border:1px solid var(--color-line); border-radius:20px; background:var(--color-surface); }
+.buyer-compact-thumb { display:flex; flex:none; width:52px; height:52px; align-items:center; justify-content:center; overflow:hidden; border-radius:16px; background:var(--color-surface2); color:var(--color-lime-text); }
+.buyer-compact-thumb img,.buyer-library-thumb img { width:100%; height:100%; object-fit:cover; }
+.buyer-compact-copy,.buyer-library-copy,.buyer-thread-copy { display:block; min-width:0; flex:1; }
+.buyer-compact-copy b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13.5px; font-weight:900; }
+.buyer-compact-copy small { display:block; overflow:hidden; margin-top:2px; color:var(--color-dim); font-size:11.5px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+.buyer-compact-badge { flex:none; max-width:94px; padding:5px 8px; border-radius:999px; background:var(--color-wash); color:var(--color-lime-text); font-size:9.5px; font-weight:900; text-align:center; }
+.buyer-expand-link { display:flex; width:max-content; min-height:44px; align-items:center; gap:5px; margin:12px 0 0 auto; color:var(--color-lime-text); font-size:12px; font-weight:900; }
+.buyer-empty { display:flex; flex-direction:column; align-items:center; padding:42px 10px 20px; text-align:center; }
+.buyer-empty-flower { width:62px; height:62px; opacity:.35; }
+.buyer-empty h2 { margin-top:16px; font-size:18px; font-weight:1000; letter-spacing:-.025em; }
+.buyer-empty p { max-width:30ch; margin-top:6px; color:var(--color-dim); font-size:13px; font-weight:700; line-height:1.55; }
+.buyer-empty > a { margin-top:18px; }
+
+/* P40 has its own title and filters; saved URLs are not advertised as offline files. */
+.buyer-detail-header { padding-top:2px; }
+.buyer-detail-title-row { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.buyer-detail-title-row h1 { margin:0; font-size:21px; font-weight:1000; line-height:1.2; letter-spacing:-.035em; }
+.buyer-detail-title-row p { margin-top:2px; color:var(--color-dim); font-size:11.5px; font-weight:700; }
+.buyer-back-pill { display:inline-flex; flex:none; height:30px; align-items:center; gap:3px; padding:0 10px; border:1px solid var(--color-line); border-radius:999px; color:var(--color-dim); font-size:10.5px; font-weight:900; }
+.buyer-filters { display:flex; gap:6px; overflow-x:auto; margin:11px -16px 0; padding:0 16px 2px; scrollbar-width:none; }
+.buyer-filters::-webkit-scrollbar { display:none; }
+.buyer-detailed { padding-top:6px; }
+.buyer-detailed .buyer-empty { padding-top:48px; }
+.buyer-detailed .buyer-empty-flower { width:64px; height:64px; opacity:.9; }
+.buyer-detailed .buyer-empty-flower path { fill:var(--color-surface2); }
+.buyer-inline-note { margin-bottom:10px; padding:11px 13px; border:1px solid var(--color-line); border-radius:16px; color:var(--color-dim); font-size:11.5px; font-weight:700; line-height:1.45; }
+.buyer-resume { position:relative; display:block; overflow:hidden; width:100%; aspect-ratio:16/9; margin-bottom:14px; border-radius:26px; background:var(--color-surface2); isolation:isolate; }
+.buyer-resume-art,.buyer-resume-shade { position:absolute; inset:0; }
+.buyer-resume-art { display:flex; align-items:center; justify-content:center; }
+.buyer-resume-art img { width:100%; height:100%; object-fit:cover; transition:transform .4s cubic-bezier(.2,.8,.2,1); }
+.buyer-resume-shade { background:linear-gradient(180deg,rgba(14,30,19,.04) 22%,rgba(14,30,19,.88) 100%); }
+.buyer-resume-tag,.buyer-resume-play,.buyer-resume-copy { position:absolute; z-index:1; }
+.buyer-resume-tag { top:14px; left:14px; padding:5px 11px; border-radius:999px; background:var(--color-lime); color:var(--color-lime-ink); font-size:10px; font-weight:1000; letter-spacing:.08em; text-transform:uppercase; }
+.buyer-resume-play { display:flex; top:14px; right:14px; width:44px; height:44px; align-items:center; justify-content:center; border-radius:50%; background:var(--color-lime); box-shadow:0 0 0 0 color-mix(in oklch,var(--color-lime) 30%,transparent); transition:box-shadow .25s,transform .25s; }
+.buyer-resume-play span { width:0; height:0; margin-left:3px; border-top:8px solid transparent; border-bottom:8px solid transparent; border-left:12px solid var(--color-lime-ink); }
+.buyer-resume-copy { right:14px; bottom:13px; left:14px; color:#f6f8f3; }
+.buyer-resume-copy b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:17px; font-weight:1000; line-height:1.2; letter-spacing:-.02em; }
+.buyer-resume-copy small { display:block; overflow:hidden; margin-top:3px; opacity:.8; font-size:11px; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
+.buyer-progress { display:block; overflow:hidden; height:4px; margin-top:9px; border-radius:999px; background:rgba(246,248,243,.27); }
+.buyer-progress > span { display:block; height:100%; border-radius:inherit; background:var(--color-lime); transition:width .4s cubic-bezier(.2,.8,.2,1); }
+.buyer-library-row { display:flex; min-height:92px; align-items:center; gap:12px; padding:10px; border:1px solid var(--color-line); border-radius:22px; background:var(--color-surface); }
+.buyer-library-thumb { position:relative; display:flex; flex:none; width:72px; height:72px; align-items:center; justify-content:center; overflow:hidden; border-radius:16px; background:var(--color-surface2); color:var(--color-lime-text); }
+.buyer-library-thumb small { position:absolute; bottom:5px; left:5px; max-width:calc(100% - 10px); overflow:hidden; padding:2px 6px; border-radius:999px; background:color-mix(in oklch,var(--color-bg) 84%,transparent); color:var(--color-ink); font-size:8px; font-weight:1000; letter-spacing:.04em; text-overflow:ellipsis; text-transform:uppercase; white-space:nowrap; }
+.buyer-library-copy b,.buyer-thread-copy b { display:block; overflow:hidden; font-size:13px; font-weight:900; line-height:1.3; text-overflow:ellipsis; white-space:nowrap; }
+.buyer-library-copy small,.buyer-thread-copy small { display:block; overflow:hidden; margin-top:2px; color:var(--color-dim); font-size:11px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+.buyer-library-copy > span { display:block; overflow:hidden; margin-top:3px; color:var(--color-lime-text); font-size:10.5px; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
+.buyer-library-action { flex:none; padding:8px 12px; border:1px solid var(--color-line); border-radius:999px; font-size:11px; font-weight:1000; }
+.buyer-deliveries { margin-top:14px; }
+
+/* P11 conversations: chronological rows, actual last message and unread count. */
+.buyer-conversations { display:flex; flex-direction:column; gap:18px; }
+.buyer-conversations section > div:first-child { margin:8px 0 4px; }
+.buyer-thread-list { display:flex; flex-direction:column; gap:2px; }
+.buyer-thread-row { display:flex; min-height:68px; align-items:center; gap:11px; padding:11px 2px; border-bottom:1px solid var(--color-line); }
+.buyer-thread-row .v4-avatar-ring { width:46px; height:46px; align-items:center; justify-content:center; padding:0; border:0; }
+.buyer-thread-row .v4-avatar-ring > span { width:46px; height:46px; }
+.buyer-thread-copy b { font-size:13.5px; }
+.buyer-thread-copy small { font-size:11.5px; }
+.buyer-thread-meta { display:flex; flex:none; min-width:42px; flex-direction:column; align-items:flex-end; gap:4px; text-align:right; }
+.buyer-thread-meta small { color:var(--color-dim); font-size:10.5px; font-weight:800; }
+.buyer-thread-meta b { display:flex; min-width:18px; height:18px; align-items:center; justify-content:center; padding:0 5px; border-radius:999px; background:var(--color-lime); color:var(--color-lime-ink); font-size:10px; font-weight:1000; }
+
+@media (hover:hover) {
+  .buyer-compact-row:hover,.buyer-library-row:hover,.buyer-thread-row:hover { background:var(--color-surface2); border-color:color-mix(in oklch,var(--color-lime-text) 28%,var(--color-line)); }
+  .buyer-resume:hover .buyer-resume-art img { transform:scale(1.035); }
+  .buyer-resume:hover .buyer-resume-play { box-shadow:0 0 0 8px color-mix(in oklch,var(--color-lime) 22%,transparent); transform:scale(1.05); }
+}
+@keyframes buyer-rise { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion:reduce) {
+  .buyer-panel,.buyer-overview-list > *,.buyer-order-list > *,.buyer-content-list > *,.buyer-thread-list > * { animation:none; }
+  .buyer-tab-indicator,.buyer-resume-art img,.buyer-resume-play,.buyer-progress > span { transition:none; }
+}

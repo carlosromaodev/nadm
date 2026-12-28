@@ -12,6 +12,10 @@ describe('navigation boundaries', () => {
   it('distinguishes owner pages from public profiles', () => {
     expect(isCreatorRoute('/estudio/agenda')).toBe(true);
     expect(isPrivateRoute('/deals/abc')).toBe(true);
+    expect(isPrivateRoute('/conversas/abc')).toBe(true);
+    expect(isPrivateRoute('/marca/campanhas/abc')).toBe(true);
+    expect(isPrivateRoute('/admin')).toBe(true);
+    expect(isPrivateRoute('/wallet/identidade')).toBe(true);
     expect(isPrivateRoute('/nelsonbeats')).toBe(false);
     expect(isPrivateRoute('/descobrir')).toBe(false);
     expect(isPrivateRoute('/definicoes')).toBe(true);

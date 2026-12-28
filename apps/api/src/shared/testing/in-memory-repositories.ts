@@ -136,6 +136,10 @@ export class InMemoryUsersRepository extends UsersRepository {
   async findByPhone(phone: string): Promise<User | null> {
     return [...this.db.users.values()].find((user) => user.phone === phone) ?? null;
   }
+  async setDisplayName(userId: string, displayName: string): Promise<void> {
+    const user = this.db.users.get(userId);
+    if (user) this.db.users.set(userId, { ...user, displayName });
+  }
   async suspend(userId: string, reason: string, at: Date): Promise<void> {
     const user = this.db.users.get(userId);
     if (user) {
@@ -919,6 +923,9 @@ export class InMemoryDeliveriesLog extends DeliveriesLog {
 }
 
 export class InMemoryContentRepository extends ContentRepository {
+  async listGrants(userId: string) {
+    return this.db.contentGrants.filter(grant => grant.userId === userId && grant.source !== 'OWNER' && grant.revokedAt === null);
+  }
   constructor(private readonly db: InMemoryDatabase) {
     super();
   }

@@ -40,6 +40,14 @@ async function clearProductionBuild() {
   await rm(new URL('.', next), { recursive: true, force: true });
 }
 
+async function repairWebCache() {
+  if (!await portAvailable(3001) && !await reclaimProjectPort(3001, 'nadm-web', '@nadm/web')) {
+    throw new Error('A porta 3001 pertence a outro processo. Não foi seguro limpar ou reiniciar esse processo.');
+  }
+  await rm(new URL('../apps/web/.next/', import.meta.url), { recursive: true, force: true });
+  console.info('Cache de desenvolvimento do frontend limpo; o servidor será reconstruído com Turbopack.');
+}
+
 async function ensureService(port, url, name, workspace) {
   if (await health(url, name)) { console.info(name + ' já está pronto; a reutilizar.'); return; }
   if (!await portAvailable(port)) {
@@ -75,13 +83,14 @@ async function ensureService(port, url, name, workspace) {
 export async function main(args = process.argv.slice(2)) {
 try {
   await loadLocalEnv();
+  if (args.includes('--repair-web')) await repairWebCache();
   if (args.includes('--check')) {
     const web = await health(WEB_URL + '/health', 'nadm-web');
     const api = await health(API_URL + '/health', 'nadm-api');
     const proxy = await health(WEB_URL + '/api/health', 'nadm-api');
     console.info(JSON.stringify({ web: web ? 'ok' : 'indisponível', api: api ? 'ok' : 'indisponível', proxy: proxy ? 'ok' : 'indisponível', frontend: WEB_URL }, null, 2));
     process.exitCode = web && api && proxy ? 0 : 1;
-  } else if (args.includes('--web-only')) {
+  } else if (args.includes('--web-only') || args.includes('--repair-web')) {
     if (!await exists(resolve(ROOT, 'node_modules/next/package.json'))) throw new Error('Dependências em falta. Execute npm ci na raiz do projeto.');
     await ensureEnv('apps/web/.env.local', 'apps/web/.env.example');
     await ensureService(3001, WEB_URL + '/health', 'nadm-web', '@nadm/web');

@@ -5,6 +5,7 @@ export abstract class UsersRepository {
   abstract findById(id: string, tx?: TxContext): Promise<User | null>;
 
   abstract findByPhone(phone: string, tx?: TxContext): Promise<User | null>;
+  abstract setDisplayName(userId: string, displayName: string, tx?: TxContext): Promise<void>;
 
   /**
    * Eleva o nível de verificação. Só a aprovação de uma `IdentityVerification`

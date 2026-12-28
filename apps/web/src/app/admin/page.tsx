@@ -1,49 +1,61 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { AdminQueue, AdminShift } from '@/components/admin-console';
+import {
+  AdminAnalytics, AdminAuditoria, AdminCarteiras, AdminConteudo, AdminContas, AdminCriadores,
+  AdminEquipa, AdminNotaParcial, AdminNotificacoes, AdminPagamentos, AdminPerfis, AdminPorLigar,
+  AdminSistema, AdminVisao,
+} from '@/components/admin-screens';
+import { Flor } from '@/components/flor';
+import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { ACarregar, AvisoSemSessao } from '@/components/states';
-import { Botao, Pastilha, Rotulo, Vazio } from '@/components/ui';
-import {
-  api,
-  ApiError,
-  NOME_DA_DIVERGENCIA,
-  type PlatformMetrics,
-  type ReconciliationFinding,
-} from '@/lib/api';
-import { formatMinor } from '@/lib/money';
+import { Botao, Vazio } from '@/components/ui';
+import { LoadError } from '@/components/viewer-ui';
+import { adminArea, adminGroups } from '@/lib/admin-areas';
+import { api, ApiError, type PlatformMetrics, type ReconciliationFinding } from '@/lib/api';
+import { useResource, type ViewerProfile } from '@/lib/viewer-data';
 import { useSession } from '@/lib/session';
 
 /**
- * O painel de operação.
+ * A consola de operação — os trinta ecrãs de `NaDMAdminScreen.dc.html`.
  *
  * É a única parte do produto em que o papel decide o acesso, e por isso a única
- * em que um 403 é a resposta certa — quem aqui chega sem ser administração não
+ * em que um 403 é a resposta certa: quem aqui chega sem ser administração não
  * fica a saber nada que já não soubesse.
  *
- * As divergências aparecem por gravidade. **Fechar uma não corrige nada**: o
- * que faz é registar que alguém olhou, decidiu e disse o quê.
+ * **Todas as áreas do desenho estão aqui e todas abrem.** As que têm dados reais
+ * mostram-nos; as que não têm dizem o que falta no servidor, com o nome do
+ * endereço que faria falta. Nenhuma desenha uma tabela de exemplo — numa consola
+ * que decide dinheiro, um número inventado é pior do que um ecrã vazio.
  */
 export default function AdminPage() {
-  const { userId, ready } = useSession();
+  return <Suspense fallback={<ACarregar />}><AdminConsole /></Suspense>;
+}
 
+function AdminConsole() {
+  const { userId, ready } = useSession();
+  const router = useRouter();
+  const params = useSearchParams();
+  const area = adminArea(params.get('area'));
   const [metrics, setMetrics] = useState<PlatformMetrics | null>(null);
   const [findings, setFindings] = useState<ReconciliationFinding[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [semAcesso, setSemAcesso] = useState(false);
   const [aTrabalhar, setATrabalhar] = useState(false);
+  // Os perfis públicos alimentam Criadores, Perfis e Conteúdo; não são da administração.
+  const perfis = useResource<{ profiles: ViewerProfile[] }>(['criadores', 'perfis', 'conteudo'].includes(area.key) ? '/profiles' : null);
 
   const carregar = useCallback(async () => {
     if (!userId) return;
-
     try {
       const [m, f] = await Promise.all([
         api<PlatformMetrics>('/admin/metrics', { actorUserId: userId }),
-        api<{ data: ReconciliationFinding[] }>('/admin/reconciliation', {
-          actorUserId: userId,
-        }),
+        api<{ data: ReconciliationFinding[] }>('/admin/reconciliation', { actorUserId: userId }),
       ]);
-
       setMetrics(m);
       setFindings(f.data);
       setSemAcesso(false);
@@ -52,7 +64,6 @@ export default function AdminPage() {
         setSemAcesso(true);
         return;
       }
-
       setErro(cause instanceof Error ? cause.message : 'Não foi possível abrir o painel.');
     }
   }, [userId]);
@@ -61,26 +72,24 @@ export default function AdminPage() {
     if (ready) void carregar();
   }, [ready, carregar]);
 
+  const abrir = useCallback((key: string) => router.push(key === 'posto' ? '/admin' : `/admin?area=${key}`), [router]);
+
   if (!ready) return null;
   if (!userId) return <AvisoSemSessao />;
-
   if (semAcesso) {
-    return (
-      <Screen header={<h1 className="text-[19px] font-[1000]">Operação</h1>}>
-        <Vazio
-          titulo="Esta área é da administração"
-          texto="A tua conta não tem acesso a esta parte da NaDM."
-        />
-      </Screen>
-    );
+    return <Screen header={<h1 className="text-[19px] font-[1000]">Operação</h1>}>
+      <Vazio titulo="Esta área é da administração" texto="A tua conta não tem acesso a esta parte da NaDM." />
+    </Screen>;
   }
-
-  if (!metrics || !findings) return <ACarregar />;
+  if (!metrics || !findings) {
+    return erro
+      ? <Screen header={<h1 className="text-xl font-black">Operação</h1>}><LoadError message={erro} retry={carregar} /></Screen>
+      : <ACarregar />;
+  }
 
   async function correrReconciliacao() {
     setATrabalhar(true);
     setErro(null);
-
     try {
       await api('/admin/reconciliation/run', { method: 'POST', actorUserId: userId! });
       await carregar();
@@ -91,140 +100,70 @@ export default function AdminPage() {
     }
   }
 
-  async function fechar(id: string, outcome: 'RESOLVED' | 'ACCEPTED') {
-    const note = window.prompt(
-      outcome === 'RESOLVED'
-        ? 'O que foi feito para corrigir?'
-        : 'Porque é que fica assim?',
-    );
+  const abertas = findings.filter(finding => finding.status === 'OPEN');
+  const fila = metrics.filas.disputasAbertas + metrics.filas.identidadesPorDecidir + metrics.filas.levantamentosPorDecidir + abertas.length;
+  const lista = perfis.data?.profiles ?? [];
 
-    if (!note?.trim()) return;
+  return <div data-skin="light" className="admin-workspace rolo min-h-0 flex-1 bg-bg text-ink">
+    <aside className="admin-sidebar">
+      <Link href="/admin" className="admin-brand"><Flor className="size-[26px]" /><span><b>NaDM</b><small>Operações</small></span></Link>
+      <nav aria-label="Consola de operação">
+        {adminGroups().map(group => <div key={group.nome} className="admin-nav-group">
+          <p className="admin-nav-label"><i data-tom={group.tom} aria-hidden="true" />{group.nome}</p>
+          {group.areas.map(item => <Link
+            key={item.key}
+            href={item.key === 'posto' ? '/admin' : `/admin?area=${item.key}`}
+            aria-current={item.key === area.key ? 'page' : undefined}
+            className={item.key === area.key ? 'active' : undefined}
+          >
+            {item.nome}
+            {item.key === 'posto' && fila ? <span className="admin-nav-count algarismos">{fila}</span> : null}
+          </Link>)}
+        </div>)}
+      </nav>
+      <AdminShift userId={userId} fila={fila} divergencias={abertas.length} />
+      <span className="admin-sidebar-foot">Consola administrativa · cada decisão fica na auditoria</span>
+    </aside>
 
-    try {
-      await api(`/admin/reconciliation/${id}/close`, {
-        method: 'POST',
-        actorUserId: userId!,
-        body: { outcome, note: note.trim() },
-      });
-      await carregar();
-    } catch (cause) {
-      setErro(cause instanceof Error ? cause.message : 'Não foi possível fechar.');
-    }
-  }
-
-  const criticas = findings.filter((f) => f.severity === 'CRITICAL');
-
-  return (
-    <Screen
-      header={
+    <main className="admin-main">
+      <header className="admin-header">
         <div>
-          <h1 className="text-[19px] font-[1000]">Operação</h1>
-          <p className="text-[11.5px] font-[700] text-dim">
-            {criticas.length
-              ? `${criticas.length} divergência(s) crítica(s) por resolver`
-              : 'Sem divergências críticas'}
-          </p>
+          <span className="rotulo">{area.grupo}</span>
+          <h1>{area.nome}</h1>
+          <p>{area.sub}</p>
         </div>
-      }
-      footer={
-        <>
-          {erro ? (
-            <p className="mb-2.5 text-[12px] font-[800] text-danger" role="alert">
-              {erro}
-            </p>
-          ) : null}
-          <Botao bloco onClick={() => void correrReconciliacao()} disabled={aTrabalhar}>
-            {aTrabalhar ? 'A cruzar…' : 'Correr reconciliação agora'}
-          </Botao>
-          <p className="mt-2 text-center text-[11px] font-[700] text-dim">
-            Cruza e regista. Nenhuma correcção é automática.
-          </p>
-        </>
-      }
-    >
-      <div className="grid grid-cols-3 gap-2">
-        <Cartao rotulo="Disputas" valor={metrics.filas.disputasAbertas} />
-        <Cartao rotulo="Levantamentos" valor={metrics.filas.levantamentosPorDecidir} />
-        <Cartao rotulo="Identidades" valor={metrics.filas.identidadesPorDecidir} />
+        {(area.key === 'posto' || area.key === 'carteiras' || area.key === 'pagamentos') &&
+          <Botao onClick={() => void correrReconciliacao()} disabled={aTrabalhar}>{aTrabalhar ? 'A cruzar…' : 'Correr reconciliação'}</Botao>}
+      </header>
+      {erro && <p className="mt-4 rounded-2xl bg-wash p-3 text-sm font-[800] text-danger" role="alert">{erro}</p>}
+
+      <div className="admin-area">
+        {area.key === 'posto' && <>
+          <AdminVisao metrics={metrics} findings={findings} onAbrir={abrir} />
+          <AdminQueue userId={userId} findings={findings} onChanged={carregar} />
+        </>}
+        {area.key === 'visao' && <AdminVisao metrics={metrics} findings={findings} onAbrir={abrir} />}
+        {area.key === 'analytics' && <><AdminAnalytics metrics={metrics} /><AdminNotaParcial>Estes números são os que a NaDM mede: pedidos e dinheiro do razão. Visitas ao perfil não são contadas, por isso não há funil de visita a pedido.</AdminNotaParcial></>}
+        {area.key === 'sistema' && <><AdminSistema metrics={metrics} /><AdminNotaParcial>Mede-se o atraso do despacho e os pagamentos que ficaram a meio. Latência e erros por minuto ainda não são recolhidos.</AdminNotaParcial></>}
+        {area.key === 'auditoria' && <AdminAuditoria userId={userId} />}
+
+        {area.key === 'utilizadores' && <><AdminContas userId={userId} onChanged={carregar} /><AdminNotaParcial>Não há lista de contas: o identificador copia-se de uma linha da auditoria ou de uma disputa.</AdminNotaParcial></>}
+        {area.key === 'criadores' && (perfis.loading ? <ACarregar /> : perfis.error ? <LoadError message={perfis.error} retry={perfis.retry} /> : <AdminCriadores perfis={lista} />)}
+        {area.key === 'perfis' && (perfis.loading ? <ACarregar /> : perfis.error ? <LoadError message={perfis.error} retry={perfis.retry} /> : <><AdminPerfis perfis={lista} /><AdminNotaParcial>Ocultar, limitar ou retirar o selo ainda não são possíveis. A única medida disponível é suspender a conta inteira.</AdminNotaParcial></>)}
+        {area.key === 'conteudo' && (perfis.loading ? <ACarregar /> : perfis.error ? <LoadError message={perfis.error} retry={perfis.retry} /> : <><AdminConteudo perfis={lista} userId={userId} /><AdminNotaParcial>Abre-se o catálogo de um criador de cada vez. Abrir conteúdo pago aqui não conta como venda nem como visualização.</AdminNotaParcial></>)}
+
+        {area.key === 'dm' && <><AdminPorLigar area={area} /><AdminNotaParcial>Entrar numa conversa exige disputa aberta, e cada leitura fica na auditoria. Faz-se pela fila de casos.</AdminNotaParcial><Link href="/admin" className="admin-link-action">Abrir a fila de casos</Link></>}
+        {area.key === 'moderacao' && <><AdminContas userId={userId} onChanged={carregar} /><AdminNotaParcial>Suspender e repor são as únicas medidas que existem. Advertência, remoção de conteúdo e recurso ainda não.</AdminNotaParcial></>}
+
+        {area.key === 'pagamentos' && <AdminPagamentos metrics={metrics} findings={findings} />}
+        {area.key === 'carteiras' && <AdminCarteiras findings={findings} />}
+        {(area.key === 'levantamentos' || area.key === 'disputas' || area.key === 'kyc') && <AdminQueue userId={userId} findings={[]} onChanged={carregar} inicial={area.key === 'levantamentos' ? 'Levantamentos' : area.key === 'disputas' ? 'Disputas' : 'Identidade'} />}
+
+        {area.key === 'notificacoes' && <><AdminNotificacoes metrics={metrics} /><AdminNotaParcial>Só o SMS sai mesmo. Push e email continuam em canal de desenvolvimento e ficam registados como tal.</AdminNotaParcial></>}
+        {area.key === 'equipa' && <AdminEquipa />}
+
+        {area.estado === 'por-ligar' && area.key !== 'dm' && <AdminPorLigar area={area} />}
       </div>
-
-      <div className="mt-2.5 grid grid-cols-3 gap-2">
-        <Cartao rotulo="Retido" valor={`${formatMinor(metrics.dinheiro.retidoMinor)} Kz`} />
-        <Cartao rotulo="Libertado" valor={`${formatMinor(metrics.dinheiro.libertadoMinor)} Kz`} />
-        <Cartao rotulo="Devolvido" valor={`${formatMinor(metrics.dinheiro.devolvidoMinor)} Kz`} />
-      </div>
-
-      <div className="mt-2.5 grid grid-cols-3 gap-2">
-        <Cartao rotulo="Pedidos" valor={metrics.negocio.dealsCriados} />
-        <Cartao rotulo="Concluídos" valor={metrics.negocio.dealsConcluidos} />
-        <Cartao rotulo="Eventos por enviar" valor={metrics.integridade.eventosPorProcessar} />
-      </div>
-
-      <div className="mt-5 mb-2">
-        <Rotulo>Divergências abertas</Rotulo>
-      </div>
-
-      {findings.length ? (
-        <div>
-          {findings.map((finding) => (
-            <div key={finding.id} className="border-b border-line py-3">
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-[900]">
-                    {NOME_DA_DIVERGENCIA[finding.kind] ?? finding.kind}
-                  </p>
-                  <p className="mt-1 text-[11.5px] font-[700] leading-[1.45] text-dim">
-                    {finding.detail}
-                  </p>
-                  <p className="algarismos mt-1 text-[11px] font-[700] text-dim">
-                    {finding.subjectType} · {finding.subjectId.slice(0, 8)} ·{' '}
-                    {new Date(finding.detectedAt).toLocaleString('pt-AO', {
-                      day: 'numeric',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </p>
-                </div>
-                <Pastilha tom={finding.severity === 'CRITICAL' ? 'mau' : 'espera'}>
-                  {finding.severity === 'CRITICAL' ? 'crítica' : 'aviso'}
-                </Pastilha>
-              </div>
-
-              <div className="mt-2 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => void fechar(finding.id, 'RESOLVED')}
-                  className="h-9 rounded-full border border-line px-3 text-[11.5px] font-[900]"
-                >
-                  Corrigi
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void fechar(finding.id, 'ACCEPTED')}
-                  className="h-9 rounded-full px-3 text-[11.5px] font-[900] text-dim"
-                >
-                  Fica assim
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <Vazio
-          titulo="Nada por resolver"
-          texto="O que o sistema diz e o que o sistema fez batem certo."
-        />
-      )}
-    </Screen>
-  );
-}
-
-function Cartao({ rotulo, valor }: { rotulo: string; valor: number | string }) {
-  return (
-    <div className="rounded-[18px] border border-line bg-surface p-3">
-      <p className="text-[10px] font-[800] uppercase tracking-[0.1em] text-dim">{rotulo}</p>
-      <p className="algarismos mt-1 text-[17px] font-[1000] tracking-[-0.02em]">{valor}</p>
-    </div>
-  );
+    </main>
+  </div>;
 }

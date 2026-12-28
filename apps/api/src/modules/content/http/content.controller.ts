@@ -113,6 +113,11 @@ export class ContentController {
   }
 
   /** O catálogo do próprio criador, rascunhos incluídos. */
+  @Get('library')
+  async library(@CurrentUser() auth: AuthenticatedUser) {
+    return this.list.library(auth.userId);
+  }
+
   @Get('profiles/me/content')
   async mine(@CurrentUser() auth: AuthenticatedUser) {
     return this.list.execute({ ownUserId: auth.userId });

@@ -14,6 +14,9 @@ import {
   NotificationsController,
 } from './http/notifications.controller';
 import { FakeNotificationChannel } from './infra/fake-notification.channel';
+import { SmsModule } from '@/modules/sms/sms.module';
+import { SmsGateway } from '@/modules/sms/application/ports/sms.gateway';
+import { SmsNotificationChannel } from './infra/sms-notification.channel';
 import { OUTBOX_INTERVAL_MS, OutboxScheduler } from './infra/outbox.scheduler';
 import {
   PrismaDeliveriesLog,
@@ -21,7 +24,7 @@ import {
 } from './infra/prisma/prisma-notifications.repository';
 
 @Module({
-  imports: [DealsModule, ProfilesModule, IdentityModule],
+  imports: [DealsModule, ProfilesModule, IdentityModule, SmsModule],
   controllers: [NotificationsController, AdminNotificationsController],
   providers: [
     { provide: OutboxQueue, useClass: PrismaOutboxQueue },
@@ -30,8 +33,8 @@ import {
       // As implementações reais de push, SMS e e-mail entram aqui quando DP-03
       // fechar, sem tocar no planeador nem no trabalhador. Ver docs/plano.md, F9.
       provide: NotificationChannel,
-      inject: [ConfigService, Clock],
-      useFactory: (config: ConfigService<Env, true>, clock: Clock) => {
+      inject: [ConfigService, Clock, SmsGateway],
+      useFactory: (config: ConfigService<Env, true>, clock: Clock, sms: SmsGateway) => {
         const provider = config.get('NOTIFICATIONS_PROVIDER', { infer: true });
 
         if (provider !== 'fake') {
@@ -40,7 +43,8 @@ import {
           );
         }
 
-        return new FakeNotificationChannel(clock);
+        const fake = new FakeNotificationChannel(clock);
+        return sms.provider === 'ombala' ? new SmsNotificationChannel(sms, fake, clock) : fake;
       },
     },
     NotificationPlanner,

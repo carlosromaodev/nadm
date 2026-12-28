@@ -6,6 +6,7 @@ export abstract class ContentRepository {
   abstract findMedia(id: string, tx?: TxContext): Promise<StoredMedia | null>;
   abstract findItem(id: string, tx?: TxContext): Promise<ContentItem | null>;
   abstract listItems(profileId: string, tx?: TxContext): Promise<ContentItem[]>;
+  abstract listGrants(userId: string, tx?: TxContext): Promise<ContentGrant[]>;
   abstract saveItem(item: ContentItem, creating: boolean, tx: TxContext): Promise<ContentItem>;
   abstract findGrant(contentId: string, userId: string, tx?: TxContext): Promise<ContentGrant | null>;
   abstract createGrant(grant: ContentGrant, tx: TxContext): Promise<void>;

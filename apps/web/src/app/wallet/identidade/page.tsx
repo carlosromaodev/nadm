@@ -83,7 +83,7 @@ export default function IdentidadePage() {
               {aTrabalhar ? 'A enviar…' : 'Enviar para verificação'}
             </Botao>
             <p className="mt-2 text-center text-[11px] font-[700] text-dim">
-              A NaDM confere os dados e responde. O número fica guardado cifrado e nunca aparece
+              A NaDM confere os dados e responde. Nesta demonstração, não envies documentos reais. O número nunca aparece
               noutro ecrã.
             </p>
           </>

@@ -3,12 +3,15 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { ConfirmSheet } from '@/components/confirm-sheet';
-import { Screen } from '@/components/screen';
+import { DeliveryTicket, DeliveryTimeline } from '@/components/creator-delivery-summary';
+import { ProgressAvatar } from '@/components/design-v4';
+import { Icon } from '@/components/icon';
+import { Screen, TituloComVolta } from '@/components/screen';
+import { LoadError } from '@/components/viewer-ui';
 import { ACarregar, AvisoSemSessao } from '@/components/states';
 import { Botao, Pastilha, Rotulo } from '@/components/ui';
 import { api, ApiError, type DealDetail } from '@/lib/api';
 import { estadoVisual } from '@/lib/deal-state';
-import { formatMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
 
 /**
@@ -29,6 +32,8 @@ export default function EntregarPage() {
   const [nota, setNota] = useState('');
   const [aRecusar, setARecusar] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const timer = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(timer); }, []);
 
   const carregar = useCallback(async () => {
     if (!userId) return;
@@ -45,11 +50,12 @@ export default function EntregarPage() {
 
   if (!ready) return null;
   if (!userId) return <AvisoSemSessao />;
-  if (!deal) return <ACarregar />;
+  if (!deal) return erro ? <Screen header={<TituloComVolta voltarPara={`/deals/${id}`} titulo="Pedido" />}><LoadError message={erro} retry={carregar} /></Screen> : <ACarregar />;
+  if (deal.viewerRole !== 'creator') return <Screen header={<TituloComVolta voltarPara={`/deals/${id}`} titulo="Pedido do cliente" />}><p className="v4-notice">Só o criador pode aceitar e enviar esta entrega. Acompanha o teu pedido na conversa.</p></Screen>;
 
   const estado = estadoVisual(deal.status, deal.escrowStatus);
   const podeDecidir = deal.status === 'PROPOSED' && deal.escrowStatus === 'HELD';
-  const podeEntregar = deal.status === 'ACCEPTED';
+  const podeEntregar = ['ACCEPTED', 'IN_PROGRESS'].includes(deal.status) && !deal.dispute;
 
   async function agir(accao: () => Promise<unknown>, destino?: string) {
     setATrabalhar(true);
@@ -67,14 +73,17 @@ export default function EntregarPage() {
 
   return (
     <Screen
+      contentClassName="delivery-content"
       header={
-        <div className="flex items-start justify-between gap-2.5">
+        <div className="flex items-center gap-[11px]">
+          <button aria-label="Voltar à caixa" onClick={() => router.push('/estudio/caixa')} className="icon-button shrink-0"><Icon name="back" className="size-4" /></button>
+          <span className="shrink-0 [&_.v4-avatar-ring]:!size-11"><ProgressAvatar name={deal.counterparty?.displayName ?? 'Cliente'} waiting={estado.tom !== 'ok'} /></span>
           <div className="min-w-0">
-            <div className="text-[14.5px] font-[900]">
-              {podeDecidir ? 'Pedido novo' : podeEntregar ? 'Por entregar' : 'Pedido'}
-            </div>
+            <h1 className="truncate text-[15px] font-[1000] tracking-[-.02em]">
+              {deal.counterparty?.displayName ?? 'Cliente'}
+            </h1>
             <div className="algarismos truncate text-[11.5px] font-[700] text-dim">
-              {deal.reference} · {deal.offer.title}
+              pediu {deal.offer.title} · {deal.reference}
             </div>
           </div>
           <Pastilha tom={estado.tom}>{estado.etiqueta}</Pastilha>
@@ -103,7 +112,7 @@ export default function EntregarPage() {
                 Aceitar e começar
               </Botao>
               <div className="mt-2 flex gap-2.5">
-                <Botao variante="secundario" className="h-12 flex-[1.4]" disabled>
+                <Botao variante="secundario" className="h-12 flex-[1.4]" onClick={() => router.push(`/deals/${id}`)}>
                   Pedir mais detalhe
                 </Botao>
                 <button
@@ -149,59 +158,10 @@ export default function EntregarPage() {
         </>
       }
     >
-      {/* Prazo e pagamento no mesmo cartão: quanto falta e quanto recebe. */}
-      <div
-        className={`rounded-[var(--radius-cartao)] p-4 ${
-          estado.tom === 'mau'
-            ? 'border border-danger bg-[color-mix(in_oklch,var(--color-danger)_12%,transparent)]'
-            : 'bg-lime text-lime-ink'
-        }`}
-      >
-        <div className="flex items-center justify-between gap-2.5">
-          <div className="min-w-0">
-            <div className="text-[10px] font-[800] uppercase tracking-[0.12em] opacity-[0.72]">
-              {podeDecidir ? 'Responde até' : 'Entrega até'}
-            </div>
-            <div className="algarismos mt-[3px] text-[28px] font-[1000] tracking-[-0.04em]">
-              {prazo(deal)}
-            </div>
-          </div>
-          <div className="shrink-0 text-right">
-            <div className="text-[10px] font-[800] uppercase tracking-[0.12em] opacity-[0.72]">
-              Recebes
-            </div>
-            <div className="algarismos mt-[3px] text-[19px] font-[1000] tracking-[-0.03em]">
-              {formatMoney(deal.creatorNet)}
-            </div>
-          </div>
-        </div>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[color-mix(in_oklch,var(--color-lime-ink)_18%,transparent)]">
-          <div
-            className="h-full rounded-full bg-lime-ink"
-            style={{ width: `${estado.progresso}%` }}
-          />
-        </div>
-      </div>
-
-      {/* O briefing é intocável: aparece verbatim. */}
-      <div className="mt-2.5 rounded-[var(--radius-cartao)] border border-line bg-surface p-[15px]">
-        <div className="flex items-center justify-between gap-2.5">
-          <Rotulo>O que pediram</Rotulo>
-          <span className="rounded-full border border-line px-2.5 py-1 text-[10px] font-[800] text-dim">
-            {deal.offer.title}
-          </span>
-        </div>
-        <p className="mt-2.5 text-[13.5px] font-[700] leading-[1.55] whitespace-pre-line">
-          {deal.brief ?? 'Sem briefing escrito.'}
-        </p>
-
-        <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-line pt-3.5">
-          <Campo k="Prazo" v={`${Math.round(deal.offer.slaHours / 24)} dias`} />
-          <Campo k="Alterações" v={String(deal.offer.revisionsIncluded)} />
-          <Campo k="Preço anunciado" v={formatMoney(deal.price)} />
-          <Campo k="Taxa NaDM" v={formatMoney(deal.creatorFee)} />
-        </div>
-      </div>
+      <DeliveryTimeline deal={deal} />
+      <p className="algarismos mb-2.5 text-center text-[9.5px] font-extrabold uppercase tracking-[.14em] text-dim">{new Date(deal.createdAt).toLocaleString('pt-AO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+      <div className="anima-sobe max-w-[88%] rounded-[6px_22px_22px_22px] border border-line bg-surface px-3.5 py-3"><p className="text-[13.5px] font-bold leading-[1.55] whitespace-pre-line [text-wrap:pretty]">{deal.brief ?? 'Sem briefing escrito.'}</p></div>
+      <DeliveryTicket deal={deal} now={now} />
 
       {podeEntregar ? (
         <div className="mt-2.5">
@@ -212,6 +172,7 @@ export default function EntregarPage() {
             value={nota}
             onChange={(e) => setNota(e.target.value)}
             rows={4}
+            maxLength={4000}
             placeholder="Diz o que entregaste. Os ficheiros chegam com F3."
             aria-label="A tua entrega"
             className="w-full resize-none rounded-[18px] border border-line bg-wash px-3.5 py-3 text-[13.5px] font-[700] leading-[1.5] text-ink outline-none placeholder:text-dim"
@@ -265,26 +226,4 @@ export default function EntregarPage() {
 
     </Screen>
   );
-}
-
-function Campo({ k, v }: { k: string; v: string }) {
-  return (
-    <div>
-      <div className="text-[9.5px] font-[800] uppercase tracking-[0.1em] text-dim">{k}</div>
-      <div className="algarismos mt-[3px] text-[13.5px] font-[1000] tracking-[-0.02em]">{v}</div>
-    </div>
-  );
-}
-
-function prazo(deal: DealDetail): string {
-  const alvo = deal.status === 'PROPOSED' ? deal.expiresAt : deal.dueAt;
-  if (!alvo) return '—';
-
-  const restante = new Date(alvo).getTime() - Date.now();
-  if (restante <= 0) return 'expirou';
-
-  const horas = Math.floor(restante / 3_600_000);
-  const minutos = Math.floor((restante % 3_600_000) / 60_000);
-
-  return horas >= 24 ? `${Math.floor(horas / 24)}d ${horas % 24}h` : `${horas}h ${minutos}m`;
 }

@@ -97,6 +97,30 @@ describe('conteúdo e media (F3)', () => {
     });
   }
 
+  describe('biblioteca autenticada', () => {
+    it('só devolve compras com grant ativo da própria pessoa', async () => {
+      const item = await publicar('PAID');
+      expect((await list.library(FA)).items).toEqual([]);
+      await ctx.contents.createGrant({ id: 'library-grant', contentId: item.id, userId: FA, source: 'PURCHASE', grantedAt: ctx.clock.now(), expiresAt: null, revokedAt: null });
+      const result = await list.library(FA);
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]).toMatchObject({ id: item.id, access: 'GRANTED', creator: { handle: 'nelsonbeats' } });
+      expect(result.items[0].media).toHaveLength(1);
+      expect((await list.library(ESTRANHO)).items).toEqual([]);
+      expect((await list.library(CRIADOR)).items).toEqual([]);
+    });
+    it.each(['revoked', 'expired', 'future', 'draft', 'deleted'] as const)('exclui direitos ou conteúdo %s', async kind => {
+      const item = await publicar('PAID', kind === 'draft' ? 'DRAFT' : 'PUBLISHED');
+      const now = ctx.clock.now();
+      await ctx.contents.createGrant({ id: 'library-grant', contentId: item.id, userId: FA, source: 'PURCHASE', grantedAt: kind === 'future' ? new Date(now.getTime() + 10000) : now, expiresAt: kind === 'expired' ? new Date(now.getTime() - 1000) : null, revokedAt: kind === 'revoked' ? now : null });
+      if (kind === 'deleted') ctx.db.contentItems.get(item.id)!.deletedAt = now;
+      expect((await list.library(FA)).items).toEqual([]);
+    });
+    it('não expõe a biblioteca sem um utilizador válido', async () => {
+      await expect(list.library('not-a-user')).rejects.toThrow(ResourceNotFoundError);
+    });
+  });
+
   describe('carregar media', () => {
     it('valida pelos bytes, não pelo tipo declarado', async () => {
       await expect(

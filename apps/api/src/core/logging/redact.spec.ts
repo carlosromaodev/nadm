@@ -16,9 +16,16 @@ describe('redact', () => {
       ).toEqual({ documentNumber: '[redigido]', destination: '[redigido]' });
     });
 
-    it('apaga tokens, assinaturas e segredos', () => {
-      expect(redact({ token: 'abc', signature: 'sha256=x', authorization: 'Bearer y' })).toEqual({
+    it('apaga tokens, sessões, assinaturas e segredos', () => {
+      const original = {
+        token: 'abc', sessionId: '123%3Aabc', instagramSessionId: '456%3Adef',
+        cookie: 'sessionid=x', signature: 'sha256=x', authorization: 'Bearer y',
+      };
+      expect(redact(original)).toEqual({
         token: '[redigido]',
+        sessionId: '[redigido]',
+        instagramSessionId: '[redigido]',
+        cookie: '[redigido]',
         signature: '[redigido]',
         authorization: '[redigido]',
       });

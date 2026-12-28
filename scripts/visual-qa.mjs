@@ -25,8 +25,18 @@ let id = 0;
 const pending = new Map();
 const errors = [];
 const networkFailures = [];
-ws.addEventListener('message', event => {
+let requestHandler;
+function setRequestHandler(handler) { requestHandler = handler; }
+ws.addEventListener('message', async event => {
   const data = JSON.parse(event.data);
+  if (data.method === 'Fetch.requestPaused') {
+    try {
+      const response = await requestHandler?.(data.params.request);
+      if (response) await send('Fetch.fulfillRequest', { requestId: data.params.requestId, responseCode: response.status ?? 200,
+        responseHeaders: [{ name: 'content-type', value: 'application/json' }], body: Buffer.from(JSON.stringify(response.body)).toString('base64') });
+      else await send('Fetch.continueRequest', { requestId: data.params.requestId });
+    } catch (error) { errors.push('QA interception: ' + error.message); await send('Fetch.failRequest', { requestId: data.params.requestId, errorReason: 'Aborted' }).catch(() => {}); }
+  }
   if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails.text);
   if (data.method === 'Network.responseReceived' && data.params.response.status >= 400) networkFailures.push({ url: data.params.response.url, status: data.params.response.status });
   if (data.id && pending.has(data.id)) {
@@ -48,7 +58,7 @@ async function evaluate(expression) {
   return result.result.value;
 }
 async function reference(screen, variant, skin) {
-  const source = await readFile('design/Design de app personalizado (2)/NaDMScreen.dc.html', 'utf8');
+  const source = await readFile('design/Design de app personalizado (6 novo)/NaDMScreen.dc.html', 'utf8');
   const dom = new JSDOM(source);
   const document = dom.window.document;
   const code = document.querySelector('script[data-dc-script]').textContent;
@@ -103,7 +113,10 @@ try {
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: Number(widthText), height: 844, deviceScaleFactor: 1, mobile: false });
   const setup = mode !== 'reference' ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('nadm.theme',${JSON.stringify(skin)});${actor ? `localStorage.setItem('nadm.dev-user',${JSON.stringify(actor === 'creator' ? '11111111-1111-4111-8111-111111111111' : '22222222-2222-4222-8222-222222222222')});localStorage.setItem('nadm.mode',${JSON.stringify(actor)});` : ''}` }) : null;
-  const url = mode === 'reference' ? await reference(route, actor || 'cheio', skin) : 'http://127.0.0.1:3001' + route;
+  // A sonda não arranca nada: aponta para o servidor que já corre. `NADM_QA_ORIGIN`
+  // existe para medir um build à parte sem mexer no que está em :3001.
+  const origin = process.env.NADM_QA_ORIGIN?.trim() || 'http://127.0.0.1:3001';
+  const url = mode === 'reference' ? await reference(route, actor || 'cheio', skin) : origin + route;
   await send('Page.navigate', { url });
   const deadline = Date.now() + 85000;
   while (Date.now() < deadline) {
@@ -118,6 +131,12 @@ try {
     const { verifyFlows } = await import('./visual-qa-flows.mjs');
     await verifyFlows({ send, evaluate });
   }
+  if (mode === 'v4') { const { verifyDesignV4 } = await import('./visual-qa-v4.mjs'); await verifyDesignV4({ send, evaluate }); }
+  if (mode === 'social') { const { verifySocialAccounts } = await import('./visual-qa-social.mjs'); await verifySocialAccounts({ send, evaluate }); }
+  if (mode === 'registration') { const { verifyRegistration } = await import('./visual-qa-registration.mjs'); await verifyRegistration({ send, evaluate, setRequestHandler }); }
+  if (mode === 'delivery') { const { verifyDelivery } = await import('./visual-qa-delivery.mjs'); await verifyDelivery({ send, evaluate, setRequestHandler }); }
+  if (mode === 'desktop-v7') { const { verifyDesktopV7 } = await import('./visual-qa-desktop-v7.mjs'); await verifyDesktopV7({ send, evaluate, setRequestHandler }); }
+  if (mode === 'admin') { const { verifyAdmin } = await import('./visual-qa-admin.mjs'); await verifyAdmin({ send, evaluate, setRequestHandler }); }
   if (mode === 'update') {
     const { verifyUpdatedDesign } = await import('./visual-qa-update.mjs');
     await verifyUpdatedDesign({ send, evaluate });

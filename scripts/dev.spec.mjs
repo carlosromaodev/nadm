@@ -109,7 +109,17 @@ describe('arranque do frontend pela raiz e por apps/web', () => {
   it('liga o comando público ao arranque protegido e deixa Next no comando interno', async () => {
     const web = JSON.parse(await readFile(new URL('../apps/web/package.json', import.meta.url), 'utf8'));
     expect(web.scripts.dev).toBe('node ../../scripts/dev.mjs --web-only');
-    expect(web.scripts['dev:server']).toBe('next dev --hostname 127.0.0.1 --port 3001');
+    expect(web.scripts['dev:server']).toBe('next dev --turbopack --hostname 0.0.0.0 --port 3001');
+    expect(web.scripts.start).toBe('next start --hostname 0.0.0.0 --port 3001');
+  });
+
+  it('permite recursos Next em localhost, redes privadas e no túnel do telefone', async () => {
+    const { default: config } = await import('../apps/web/next.config.ts');
+    const { isCsrfOriginAllowed } = await import('next/dist/server/app-render/csrf-protection.js');
+    for (const host of ['localhost', '127.0.0.1', '192.168.1.239', '10.0.0.2', '172.16.0.2', '172.24.0.2', '172.31.0.2', 'demo.ngrok-free.dev']) {
+      expect(isCsrfOriginAllowed(host, config.allowedDevOrigins), host).toBe(true);
+    }
+    expect(isCsrfOriginAllowed('example.com', config.allowedDevOrigins)).toBe(false);
   });
 
   it('arrancar pelo backend levanta o projecto inteiro, com túnel', async () => {

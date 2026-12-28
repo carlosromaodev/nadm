@@ -54,6 +54,11 @@ export interface Deal {
   settledAt?: string | null;
   /** Quando o negócio fechou, por qualquer das saídas terminais. */
   closedAt?: string | null;
+  /**
+   * Quem está do outro lado, **só pelo nome**. Vem na listagem e no detalhe,
+   * porque quem lê é parte do pedido. Nunca telefone nem identificador.
+   */
+  counterparty?: { displayName: string } | null;
 }
 
 export interface Message {
@@ -76,11 +81,22 @@ export interface Delivery {
 }
 
 export interface DealDetail extends Deal {
+  counterOffers?: CounterOffer[];
   viewerRole: 'buyer' | 'creator';
   /** A disputa aberta, se houver. É ela que decide o que o ecrã pode oferecer. */
   dispute?: Dispute | null;
   messages: Message[];
   deliveries: Delivery[];
+}
+
+export interface CounterOffer {
+  id: string;
+  price: MoneyValue;
+  slaHours: number;
+  message: string | null;
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
+  expiresAt: string;
+  createdAt: string;
 }
 
 export interface Offer {

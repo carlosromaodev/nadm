@@ -81,7 +81,7 @@ export async function resetDatabase(): Promise<void> {
         direct_messages, direct_conversations,
         deal_counter_offers, deliveries, messages, deals,
         reviews, content_grants, content_items, media,
-        offers, profiles,
+        phone_registrations, social_accounts, offers, profiles,
         audit_logs, outbox_events,
         accounts, users
       RESTART IDENTITY CASCADE

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { DirectThreads } from '@/components/direct-threads';
 import { CreatorBoundary, creatorLink } from '@/components/creator-ui';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
@@ -12,7 +13,7 @@ import { creatorDeadline, hasCreatorAction, useCreatorData } from '@/lib/creator
 import { estadoVisual } from '@/lib/deal-state';
 import { formatMoney } from '@/lib/money';
 
-const FILTERS = ['Todos', 'A decidir', 'A entregar', 'Entregues', 'Dinheiro'] as const;
+const FILTERS = ['Todos', 'A decidir', 'A entregar', 'Entregues', 'Dinheiro', 'DM grátis'] as const;
 export default function CaixaPage() {
   const state = useCreatorData();
   const [search, setSearch] = useState('');
@@ -40,7 +41,7 @@ export default function CaixaPage() {
   </>} contentClassName="!pt-2">
     <CreatorBoundary {...state} loading={!state.data} retry={state.reload}>
       {state.data && <div className="mb-4 grid grid-cols-3 gap-[7px]"><button onClick={() => setFilter('A decidir')} className="rounded-[20px] border border-line bg-surface p-3 text-left"><span className="block text-[9px] font-extrabold uppercase tracking-wider text-dim">A decidir</span><span className="algarismos mt-1 block text-[22px] font-[1000] text-amber">{deals.filter(deal => deal.status === 'PROPOSED' && deal.escrowStatus === 'HELD').length}</span></button><button onClick={() => setFilter('A entregar')} className="rounded-[20px] border border-line bg-surface p-3 text-left"><span className="block text-[9px] font-extrabold uppercase tracking-wider text-dim">A entregar</span><span className="algarismos mt-1 block text-[22px] font-[1000]">{deals.filter(deal => ['ACCEPTED', 'IN_PROGRESS'].includes(deal.status)).length}</span></button><Link href="/wallet" className="rounded-[20px] border border-line bg-surface p-3"><span className="block text-[9px] font-extrabold uppercase tracking-wider text-dim">Retido</span><span className="algarismos mt-1 block break-words text-[16px] font-[1000] text-lime-text">{formatMoney(state.data.wallet.reserved)}</span></Link></div>}
-      {filtered.length ? [...groups].map(([label, rows]) => <section key={label} className="mb-3.5"><div className="mb-2 flex items-center gap-[9px]"><Rotulo>{label}</Rotulo><span className="h-px flex-1 bg-line" /><span className="algarismos text-[10px] font-extrabold text-dim">{rows.length}</span></div><div className="space-y-2">{rows.map(deal => {
+      {filter === 'DM grátis' ? <DirectThreads search={search} /> : filtered.length ? [...groups].map(([label, rows]) => <section key={label} className="mb-3.5"><div className="mb-2 flex items-center gap-[9px]"><Rotulo>{label}</Rotulo><span className="h-px flex-1 bg-line" /><span className="algarismos text-[10px] font-extrabold text-dim">{rows.length}</span></div><div className="space-y-2">{rows.map(deal => {
         const visual = estadoVisual(deal.status, deal.escrowStatus);
         const action = hasCreatorAction(deal);
         return <Link key={deal.id} href={'/deals/' + deal.id} className="toque relative flex items-center gap-[11px] overflow-hidden rounded-[20px] border border-line bg-surface p-[13px]">

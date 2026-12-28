@@ -19,6 +19,9 @@ export class ResourceConflictError extends DomainError {}
 
 export class BusinessRuleError extends DomainError {}
 
+/** Uma dependência indisponível não é um erro nos dados do utilizador. */
+export class ExternalServiceUnavailableError extends DomainError {}
+
 /**
  * Para quando a existência do recurso não é segredo e o problema é o papel:
  * o comprador sabe que o pedido existe, só não é ele quem o aceita.

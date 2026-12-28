@@ -41,6 +41,9 @@ export class PrismaContentRepository extends ContentRepository {
     const row = await clientFrom(this.prisma, tx).contentGrant.findUnique({ where: { contentId_userId: { contentId, userId } } });
     return row ? grantFrom(row) : null;
   }
+  async listGrants(userId: string, tx?: TxContext) {
+    return (await clientFrom(this.prisma, tx).contentGrant.findMany({ where: { userId, revokedAt: null, source: { not: 'OWNER' } }, orderBy: { grantedAt: 'desc' } })).map(grantFrom);
+  }
   async createGrant(grant: ContentGrant, tx: TxContext) {
     await clientFrom(this.prisma, tx).contentGrant.create({ data: grant });
   }

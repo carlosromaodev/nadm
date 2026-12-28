@@ -154,17 +154,34 @@ export function useLocalSelection(name: string) {
   const [storageError, setStorageError] = useState(false);
 
   useEffect(() => {
-    setStorageError(false);
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-      setValues(Array.isArray(saved) ? saved.filter((item): item is string => typeof item === 'string') : []);
-    } catch { setValues([]); }
-    setLoadedKey(key);
+    const read = () => {
+      setStorageError(false);
+      try {
+        const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+        setValues(Array.isArray(saved) ? saved.filter((item): item is string => typeof item === 'string') : []);
+      } catch { setValues([]); }
+      setLoadedKey(key);
+    };
+    const sync = (event: Event) => {
+      if (event instanceof StorageEvent && event.key !== key) return;
+      read();
+    };
+    read();
+    window.addEventListener('storage', sync);
+    window.addEventListener(`nadm-selection:${key}`, sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener(`nadm-selection:${key}`, sync);
+    };
   }, [key]);
 
   const update = useCallback((next: string[]) => {
     setValues(next);
-    try { localStorage.setItem(key, JSON.stringify(next)); setStorageError(false); }
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      setStorageError(false);
+      window.dispatchEvent(new Event(`nadm-selection:${key}`));
+    }
     catch { setStorageError(true); }
   }, [key]);
 

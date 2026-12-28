@@ -1,0 +1,210 @@
+/*
+ * A home pública do design 7 — `NaDMHome.dc.html` (telefone) e
+ * `NaDMHomeWeb.dc.html` (secretária).
+ *
+ * São dois ficheiros no design e **um só** aqui: o conteúdo é o mesmo, muda a
+ * disposição. Duas árvores separadas obrigariam a corrigir cada texto duas
+ * vezes, e mais cedo ou mais tarde uma delas ficava para trás. O que o desenho
+ * acrescenta em cada lado — a barra fixa em baixo no telefone, a navegação de
+ * topo e as colunas de rodapé na secretária — aparece e desaparece por media
+ * query, não por outra página.
+ */
+
+/* ── Movimento, tal como o design o declara ─────────────────────────────── */
+@keyframes hspin { to { transform: rotate(360deg); } }
+@keyframes hrise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes hfloat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(-2deg); } }
+@keyframes hgrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes hring { from { transform: rotate(-120deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hswap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.home { --home-gutter: 20px; position: relative; min-height: 100%; background: var(--color-bg); color: var(--color-ink); }
+.home-rolo { overflow-y: auto; height: 100%; }
+.home section, .home > footer { padding-inline: var(--home-gutter); }
+/* O topo é fixo: sem isto, saltar por uma âncora do menu deixava o título da
+   secção debaixo da barra. */
+.home section[id] { scroll-margin-top: 76px; }
+.home-rise { animation: hrise .6s cubic-bezier(.2,.8,.2,1) both; }
+
+/* ── Topo ───────────────────────────────────────────────────────────────── */
+.home-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 12px var(--home-gutter); background: color-mix(in oklch, var(--color-bg) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid transparent; }
+.home-top.is-stuck { border-bottom-color: var(--color-line); }
+.home-brand { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 1000; letter-spacing: -.055em; }
+.home-brand > svg { width: 24px; height: 24px; flex: none; }
+.home-nav { display: none; }
+.home-top-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.home-icon-button { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none; border: 1px solid var(--color-line); border-radius: 999px; background: transparent; }
+.home-ghost { height: 36px; padding: 0 14px; border: 1px solid var(--color-line); border-radius: 999px; background: transparent; color: var(--color-ink); font-size: 12.5px; font-weight: 1000; }
+.home-solid { height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--color-lime); color: var(--color-lime-ink); font-size: 12.5px; font-weight: 1000; }
+
+/* ── Herói ──────────────────────────────────────────────────────────────── */
+.home-hero { padding-top: 26px; }
+.home-eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; border: 1px solid var(--color-line); border-radius: 999px; font-size: 10.5px; font-weight: 1000; letter-spacing: .04em; color: var(--color-dim); }
+.home-eyebrow > span:first-child { width: 7px; height: 7px; border-radius: 999px; background: var(--color-lime); }
+.home-title { margin-top: 16px; font-size: clamp(38px, 11vw, 52px); font-weight: 1000; line-height: .98; letter-spacing: -.055em; }
+.home-title em { font-style: normal; color: var(--color-lime-text); }
+.home-lead { max-width: 34ch; margin-top: 14px; font-size: 14px; font-weight: 700; line-height: 1.55; color: var(--color-dim); text-wrap: pretty; }
+.home-cta { display: flex; align-items: center; gap: 9px; width: 100%; height: 56px; margin-top: 22px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--color-lime); color: var(--color-lime-ink); font-size: 16px; font-weight: 1000; justify-content: center; box-shadow: 0 12px 30px color-mix(in oklch, var(--color-lime) 26%, transparent); }
+.home-cta > svg { width: 20px; height: 20px; flex: none; }
+.home-signin { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 12px; font-size: 12.5px; font-weight: 800; color: var(--color-dim); }
+.home-signin > a { display: inline-flex; align-items: center; min-height: 32px; color: var(--color-lime-text); font-size: 12.5px; font-weight: 1000; text-decoration: underline; text-underline-offset: 3px; }
+.home-guarantees { display: none; }
+
+/* ── O cartão do criador, que é a demonstração do produto ───────────────── */
+.home-card { position: relative; overflow: hidden; margin-top: 26px; padding: 20px; border: 1px solid var(--color-line); border-radius: 30px; background: var(--color-surface); }
+.home-card-watermark { position: absolute; right: -46px; top: -54px; width: 190px; height: 190px; opacity: .07; pointer-events: none; animation: hspin 40s linear infinite; transform-origin: center; }
+.home-card-head { position: relative; display: flex; align-items: center; gap: 14px; }
+.home-avatar { position: relative; width: 74px; height: 74px; flex: none; }
+.home-avatar-ring { position: absolute; inset: 0; border-radius: 999px; -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); animation: hring 1.1s .6s cubic-bezier(.2,.8,.2,1) both; }
+.home-avatar-face { position: absolute; inset: 8px; display: flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-surface2); color: var(--color-lime-text); font-size: 21px; font-weight: 1000; }
+.home-card-name { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 1000; letter-spacing: -.02em; }
+.home-card-name > svg { width: 14px; height: 14px; flex: none; }
+.home-card-label { margin-top: 2px; font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--color-dim); }
+.home-card-reach { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
+.home-card-reach > span:first-child { font-size: 26px; font-weight: 1000; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.home-card-reach > span:last-child { font-size: 11px; font-weight: 800; color: var(--color-dim); }
+.home-bar { position: relative; display: flex; gap: 3px; height: 8px; margin-top: 16px; }
+.home-bar > span { min-width: 6px; border-radius: 999px; transform-origin: left; }
+.home-legend { position: relative; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 11px; }
+.home-legend > span { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.home-legend svg { width: 14px; height: 14px; flex: none; }
+.home-offers { position: relative; display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+.home-offer { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--color-line); border-radius: 20px; background: var(--color-bg); }
+.home-offer-title { display: block; font-size: 13.5px; font-weight: 1000; }
+.home-offer-note { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; color: var(--color-dim); }
+.home-offer-price { flex: none; padding: 5px 11px; border-radius: 999px; background: var(--color-lime); color: var(--color-lime-ink); font-size: 12.5px; font-weight: 1000; font-variant-numeric: tabular-nums; }
+.home-bubble { position: relative; display: inline-block; max-width: 90%; margin-top: 16px; padding: 12px 15px; border: 1px solid var(--color-line); border-radius: 20px 20px 20px 6px; background: var(--color-surface2); font-size: 13px; font-weight: 700; line-height: 1.45; animation: hfloat 5s ease-in-out infinite; }
+.home-held { position: relative; display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; padding: 7px 13px; border: 1px solid color-mix(in oklch, var(--color-amber) 50%, transparent); border-radius: 999px; color: var(--color-amber); font-size: 11.5px; font-weight: 900; }
+.home-held > svg { width: 15px; height: 15px; flex: none; }
+
+/* ── Cabeçalhos de secção ───────────────────────────────────────────────── */
+.home-kicker { font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--color-dim); }
+.home-h2 { margin-top: 8px; font-size: clamp(26px, 7vw, 34px); font-weight: 1000; line-height: 1.05; letter-spacing: -.045em; }
+.home-section { margin-top: 56px; }
+
+/* ── Os três passos ─────────────────────────────────────────────────────── */
+.home-steps { position: relative; display: flex; flex-direction: column; gap: 26px; margin-top: 22px; }
+.home-steps-rail { position: absolute; left: 17px; top: 18px; bottom: 18px; width: 2px; border-radius: 999px; background: var(--color-line); }
+.home-step { position: relative; display: flex; gap: 14px; }
+.home-step-number { position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none; border: 1px solid var(--color-line); border-radius: 999px; background: var(--color-surface); font-size: 14px; font-weight: 1000; }
+.home-step.is-paid .home-step-number { border-color: transparent; background: var(--color-lime); color: var(--color-lime-ink); }
+.home-step-title { font-size: 15.5px; font-weight: 1000; letter-spacing: -.02em; }
+.home-step-text { margin-top: 5px; font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--color-dim); }
+.home-chip { display: inline-flex; align-items: center; height: 32px; margin-top: 11px; padding: 0 13px; font-size: 11.5px; font-weight: 900; }
+.home-chip.is-bubble { border-radius: 18px 18px 18px 5px; background: var(--color-surface2); }
+.home-chip.is-held { border-radius: 999px; border: 1px solid color-mix(in oklch, var(--color-amber) 50%, transparent); color: var(--color-amber); }
+.home-chip.is-paid { border-radius: 999px; background: color-mix(in oklch, var(--color-lime) 18%, transparent); color: var(--color-lime-text); }
+
+/* ── As três portas ─────────────────────────────────────────────────────── */
+.home-tabs { display: flex; gap: 4px; margin-top: 18px; padding: 4px; border: 1px solid var(--color-line); border-radius: 999px; }
+.home-tab { flex: 1; height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--color-dim); font-size: 13px; font-weight: 800; transition: background .2s; }
+.home-tab.is-selected { background: var(--color-lime); color: var(--color-lime-ink); font-weight: 1000; }
+.home-tab.is-selected.is-brand { background: var(--color-lilac); color: var(--color-lilac-ink); }
+.home-door { position: relative; overflow: hidden; margin-top: 12px; padding: 22px 20px 20px; border-radius: 30px; animation: hswap .35s cubic-bezier(.2,.8,.2,1) both; }
+.home-door.is-lime { background: radial-gradient(130% 110% at 8% -12%, color-mix(in oklch, var(--color-lime) 86%, #fff), var(--color-lime)); color: var(--color-lime-ink); }
+.home-door.is-lilac { background: var(--color-lilac); color: var(--color-lilac-ink); }
+.home-door.is-surface { border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-ink); }
+.home-door-watermark { position: absolute; right: -40px; top: -48px; width: 170px; height: 170px; opacity: .14; pointer-events: none; }
+.home-door-kicker { position: relative; font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; opacity: .72; }
+.home-door-title { position: relative; margin-top: 6px; font-size: 22px; font-weight: 1000; line-height: 1.1; letter-spacing: -.035em; }
+.home-door-list { position: relative; display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.home-door-list > div { display: flex; gap: 9px; align-items: flex-start; font-size: 12.5px; font-weight: 800; line-height: 1.4; }
+.home-door-list svg { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+.home-door-cta { position: relative; height: 48px; margin-top: 20px; padding: 0 20px; border: 0; border-radius: 999px; font-size: 13.5px; font-weight: 1000; }
+.home-door.is-lime .home-door-cta { background: var(--color-lime-ink); color: var(--color-lime); }
+.home-door.is-lilac .home-door-cta { background: var(--color-lilac-ink); color: var(--color-lilac); }
+.home-door.is-surface .home-door-cta { background: var(--color-lime); color: var(--color-lime-ink); }
+
+/* ── A regra do dinheiro ────────────────────────────────────────────────── */
+.home-rule { position: relative; overflow: hidden; margin-top: 56px; padding: 26px 20px; border-radius: 32px; background: radial-gradient(130% 110% at 8% -12%, color-mix(in oklch, var(--color-lime) 86%, #fff), var(--color-lime)); color: var(--color-lime-ink); }
+.home-rule-watermark { position: absolute; right: -50px; bottom: -60px; width: 210px; height: 210px; opacity: .12; pointer-events: none; animation: hspin 50s linear infinite; transform-origin: center; }
+.home-rule .home-kicker, .home-rule .home-lead { color: inherit; opacity: .78; }
+.home-calc { position: relative; margin-top: 20px; padding: 18px; border-radius: 24px; background: color-mix(in oklch, var(--color-lime-ink) 8%, transparent); }
+.home-calc-label { font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; opacity: .7; }
+.home-prices { display: flex; gap: 6px; margin-top: 10px; }
+.home-price { flex: 1; height: 36px; border: 1px solid color-mix(in oklch, var(--color-lime-ink) 24%, transparent); border-radius: 999px; background: transparent; color: inherit; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.home-price.is-selected { border-color: transparent; background: var(--color-lime-ink); color: var(--color-lime); font-weight: 1000; }
+.home-calc-rows { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.home-calc-rows > div { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; font-weight: 800; opacity: .8; font-variant-numeric: tabular-nums; }
+.home-calc-rows > div.is-total { margin-top: 2px; padding-top: 10px; border-top: 1px solid color-mix(in oklch, var(--color-lime-ink) 22%, transparent); font-size: 16px; font-weight: 1000; opacity: 1; }
+
+/* ── Factos, remate e rodapé ────────────────────────────────────────────── */
+.home-facts { display: flex; flex-direction: column; gap: 14px; margin-top: 56px; }
+.home-fact { display: flex; gap: 13px; align-items: flex-start; }
+.home-fact-cap { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border-radius: 14px; background: color-mix(in oklch, var(--color-lime) 14%, var(--color-surface2)); }
+.home-fact-cap svg { width: 19px; height: 19px; }
+.home-fact-title { font-size: 13.5px; font-weight: 1000; }
+.home-fact-text { margin-top: 3px; font-size: 12px; font-weight: 700; line-height: 1.45; color: var(--color-dim); }
+.home-close { position: relative; overflow: hidden; margin-top: 56px; padding: 34px 20px; border: 1px solid var(--color-line); border-radius: 32px; background: var(--color-surface); text-align: center; }
+.home-close-watermark { position: absolute; left: 50%; top: -70px; width: 220px; height: 220px; margin-left: -110px; opacity: .08; pointer-events: none; animation: hspin 60s linear infinite; transform-origin: center; }
+.home-foot { display: flex; flex-direction: column; gap: 14px; margin-top: 48px; padding-block: 28px 120px; border-top: 1px solid var(--color-line); }
+.home-foot-links { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 11.5px; font-weight: 800; color: var(--color-dim); }
+/* Um link de rodapé é texto, mas continua a ser um alvo de toque: sem isto
+   ficava com a altura da linha, 17px, e falhava quem tem o dedo grosso. */
+.home-foot-links > a { display: inline-flex; align-items: center; min-height: 32px; }
+.home-foot-note { font-size: 11px; font-weight: 700; color: var(--color-dim); }
+.home-foot-columns { display: none; }
+
+/* ── A barra fixa do telefone ───────────────────────────────────────────── */
+.home-dock { position: sticky; bottom: 0; z-index: 20; display: flex; gap: 9px; padding: 12px var(--home-gutter) max(12px, env(safe-area-inset-bottom)); background: color-mix(in oklch, var(--color-bg) 92%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--color-line); }
+.home-dock > * { display: flex; flex: 1; align-items: center; justify-content: center; gap: 6px; height: 50px; border: 0; border-radius: 999px; font-size: 14px; font-weight: 1000; }
+.home-dock > *:first-child { background: var(--color-lime); color: var(--color-lime-ink); }
+.home-dock > *:last-child { border: 1.5px solid var(--color-line); background: transparent; color: var(--color-ink); }
+
+/* ── Secretária ─────────────────────────────────────────────────────────── */
+@media (min-width: 900px) {
+  .home { --home-gutter: 40px; }
+  .home section, .home > footer { max-width: 1160px; margin-inline: auto; }
+  .home-top { padding-block: 18px; }
+  .home section[id] { scroll-margin-top: 96px; }
+  .home-top > .home-brand { font-size: 24px; }
+  .home-nav { display: flex; align-items: center; gap: 26px; margin-left: 38px; font-size: 13px; font-weight: 900; color: var(--color-dim); }
+  .home-nav a { display: inline-flex; align-items: center; min-height: 34px; }
+  .home-nav a:hover { color: var(--color-ink); }
+  .home-hero { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 52px; padding-top: 60px; }
+  .home-title { font-size: clamp(52px, 5vw, 68px); }
+  .home-lead { font-size: 16px; }
+  .home-cta { width: auto; }
+  .home-hero-actions { display: flex; align-items: center; gap: 12px; }
+  .home-signin { display: none; }
+  .home-guarantees { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 26px; font-size: 12px; font-weight: 800; color: var(--color-dim); }
+  .home-guarantees > span { display: inline-flex; align-items: center; gap: 7px; }
+  .home-guarantees svg { width: 15px; height: 15px; flex: none; }
+  .home-card { margin-top: 0; padding: 26px; }
+  .home-section { margin-top: 96px; }
+  .home-section-head { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: end; }
+  .home-steps { flex-direction: row; gap: 20px; margin-top: 34px; }
+  .home-steps-rail { display: none; }
+  .home-step { flex: 1; flex-direction: column; padding: 26px; border: 1px solid var(--color-line); border-radius: 28px; background: var(--color-surface); }
+  .home-step-number { width: 62px; height: 62px; margin-bottom: 18px; font-size: 24px; letter-spacing: -.04em; }
+  .home-doors { display: grid; grid-template-columns: minmax(0, 360px) 1fr; gap: 32px; align-items: start; margin-top: 34px; }
+  .home-tabs { flex-direction: column; gap: 8px; padding: 0; border: 0; }
+  .home-tab { display: flex; align-items: center; gap: 14px; height: auto; padding: 18px 20px; border: 1px solid transparent; border-radius: 24px; text-align: left; }
+  .home-tab.is-selected, .home-tab.is-selected.is-brand { border-color: var(--color-line); background: var(--color-surface); color: var(--color-ink); }
+  .home-tab-dot { width: 12px; height: 12px; flex: none; border-radius: 999px; background: var(--color-lime); opacity: .4; }
+  .home-tab.is-selected .home-tab-dot { opacity: 1; }
+  .home-tab.is-fan .home-tab-dot { background: var(--color-ink); }
+  .home-tab.is-brand .home-tab-dot { background: var(--color-lilac); }
+  .home-tab-text { display: flex; flex-direction: column; gap: 2px; }
+  .home-tab-text > span:first-child { font-size: 15px; font-weight: 1000; }
+  .home-tab-text > span:last-child { font-size: 11.5px; font-weight: 700; color: var(--color-dim); }
+  .home-door { margin-top: 0; padding: 34px; border-radius: 34px; }
+  .home-door-title { font-size: 28px; }
+  .home-rule { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: center; padding: 48px; }
+  .home-calc { margin-top: 0; }
+  .home-facts { flex-direction: row; gap: 20px; }
+  .home-fact { flex: 1; flex-direction: column; padding: 24px; border: 1px solid var(--color-line); border-radius: 26px; background: var(--color-surface); }
+  .home-close { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 52px; text-align: left; }
+  .home-close-actions { display: flex; gap: 12px; flex: none; }
+  .home-foot { flex-direction: row; justify-content: space-between; gap: 40px; padding-bottom: 48px; }
+  .home-foot-links { display: none; }
+  .home-foot-columns { display: flex; gap: 64px; }
+  .home-foot-columns > div { display: flex; flex-direction: column; gap: 9px; }
+  .home-foot-columns strong { font-size: 11px; font-weight: 1000; letter-spacing: .12em; text-transform: uppercase; color: var(--color-dim); }
+  .home-foot-columns a { display: inline-flex; align-items: center; min-height: 32px; font-size: 13px; font-weight: 800; }
+  .home-dock { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='home-'], .home-rise { animation: none !important; transition: none !important; }
+}

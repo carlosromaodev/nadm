@@ -4,7 +4,7 @@ import { ResourceNotFoundError } from '@/core/errors/domain-error';
 import { ProfilesRepository } from '@/modules/profiles/application/ports/profiles.repository';
 import { isPublished } from '@/modules/profiles/domain/profile';
 import { TransactionRunner } from '@/shared/application/transaction';
-import { isVisibleContent } from '../../domain/content';
+import { isActiveGrant, isVisibleContent } from '../../domain/content';
 import { ContentAccess } from '../content-access';
 import { ContentRepository } from '../ports/content.repository';
 
@@ -12,6 +12,25 @@ import { ContentRepository } from '../ports/content.repository';
 export class ListContentUseCase {
   constructor(private readonly transactions: TransactionRunner, private readonly contents: ContentRepository,
     private readonly profiles: ProfilesRepository, private readonly access: ContentAccess, private readonly clock: Clock) {}
+
+  /** Read-only library. Never infer ownership from a payment or a local bookmark. */
+  async library(rawUserId: string) {
+    const actorUserId = await this.access.actor(rawUserId);
+    if (!actorUserId) throw new ResourceNotFoundError('Library', 'unavailable');
+    return this.transactions.run(async tx => {
+      const grants = await this.contents.listGrants(actorUserId, tx);
+      const items = [];
+      for (const grant of grants) {
+        if (!isActiveGrant(grant, this.clock.now())) continue;
+        const item = await this.contents.findItem(grant.contentId, tx);
+        if (!item || !isVisibleContent(item, this.clock.now()) || item.deletedAt) continue;
+        const profile = await this.profiles.findById(item.profileId, tx);
+        if (!profile || !isPublished(profile)) continue;
+        items.push({ ...await this.access.view(item, actorUserId, false, tx), creator: { id: profile.id, handle: profile.handle, displayName: profile.displayName }, acquiredAt: grant.grantedAt.toISOString() });
+      }
+      return { items };
+    });
+  }
 
   async execute(input: { ownUserId: string } | { handle: string; actorUserId?: string }) {
     const actorUserId = await this.access.actor('ownUserId' in input ? input.ownUserId : input.actorUserId);

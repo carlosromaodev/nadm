@@ -19,6 +19,7 @@ import { SharedModule } from './shared/shared.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { HealthController } from './core/http/health.controller';
 import { DirectMessagesModule } from './modules/direct-messages/direct-messages.module';
+import { SocialModule } from './modules/social/social.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { DirectMessagesModule } from './modules/direct-messages/direct-messages.
     OpsModule,
     NotificationsModule,
     DirectMessagesModule,
+    SocialModule,
   ],
   controllers: [HealthController],
   providers: [

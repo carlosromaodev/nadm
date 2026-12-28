@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 /**
  * A flor da NaDM — o caminho vem de design/…/flor-path.txt, tal como o design
  * o desenha. É a marca, o carimbo de confiança e a filigrana dos painéis.
@@ -8,12 +10,15 @@ const CAMINHO =
 export function Flor({
   className,
   fill = 'var(--color-lime)',
+  style,
 }: {
   className?: string;
   fill?: string;
+  /** O design 6 faz a flor crescer com o valor do mimo — daí a medida solta. */
+  style?: CSSProperties;
 }) {
   return (
-    <svg viewBox="-50 -50 100 100" className={className} aria-hidden="true">
+    <svg viewBox="-50 -50 100 100" className={className} style={style} aria-hidden="true">
       <path d={CAMINHO} fill={fill} />
     </svg>
   );

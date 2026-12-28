@@ -26,6 +26,18 @@ export interface ProfileSettings {
   publicVisible?: boolean;
   discoverable?: boolean;
   tabOrder?: ('content' | 'offers' | 'reputation')[];
+  /** Até três nichos declarados pelo criador (P22 do design 6). São públicos. */
+  niches?: string[];
+  /**
+   * O público que o criador **declara** ter, em percentagens inteiras. Cada
+   * repartição soma 100 — o esquema HTTP não aceita meia repartição. Não é
+   * medição nossa e não sai no perfil público.
+   */
+  audience?: {
+    gender: Record<string, number>;
+    age: Record<string, number>;
+    place: Record<string, number>;
+  } | null;
   expressPhone?: string | null;
   agenda?: {
     days: number[];

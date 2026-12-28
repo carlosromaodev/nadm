@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMinor, formatMoney, formatRating, isZero, somaLiquida } from './money';
+import { estimativaDaCompra, formatMinor, formatMoney, formatRating, isZero, somaLiquida } from './money';
 
 /** O separador de milhar é U+00A0, escrito por escape para o teste ser legível. */
 const NB = '\u00a0';
@@ -87,5 +87,29 @@ describe('formatRating', () => {
   it('não passa por vírgula flutuante', () => {
     // 4,1 em ponto flutuante é 4.0999999…; em décimas inteiras é exactamente 41.
     expect(formatRating(41)).toBe('4,1');
+  });
+});
+
+describe('estimativa da compra', () => {
+  const kz = (amount: string) => ({ amount, currency: 'AOA' });
+
+  it('soma os 5% do comprador por cima do preço anunciado (DP-07)', () => {
+    const conta = estimativaDaCompra(kz('1200000'));
+    expect(conta.buyerFee).toEqual(kz('60000'));
+    expect(conta.total).toEqual(kz('1260000'));
+  });
+
+  it('a taxa trunca para cêntimo inteiro, sem ponto flutuante', () => {
+    // 5% de 1 999 cêntimos é 99,95 — e 99 é o que fica, não 99,95 nem 100.
+    expect(estimativaDaCompra(kz('1999')).buyerFee).toEqual(kz('99'));
+  });
+
+  it('aguenta valores maiores do que um número seguro em JavaScript', () => {
+    const conta = estimativaDaCompra(kz('900719925474099100'));
+    expect(conta.total.amount).toBe('945755921747804055');
+  });
+
+  it('mantém a moeda do preço', () => {
+    expect(estimativaDaCompra({ amount: '1000', currency: 'USD' }).total.currency).toBe('USD');
   });
 });

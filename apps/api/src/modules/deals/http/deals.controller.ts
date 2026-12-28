@@ -95,7 +95,7 @@ export class DealsController {
       limit: query.limit,
     });
 
-    return { data: deals.map((deal) => presentDeal(deal, this.policy)) };
+    return { data: deals.map(({ deal, counterparty }) => ({ ...presentDeal(deal, this.policy), counterparty })) };
   }
 
   @Get(':id')
@@ -103,12 +103,13 @@ export class DealsController {
     @CurrentUser() auth: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const { deal, messages, deliveries, counterOffers, dispute, viewerRole } =
+    const { deal, messages, deliveries, counterOffers, dispute, viewerRole, counterparty } =
       await this.getDeal.execute({ actorUserId: auth.userId, dealId: id });
 
     return {
       ...presentDeal(deal, this.policy),
       viewerRole,
+      counterparty,
       dispute: dispute ? presentDispute(dispute) : null,
       messages: messages.map(presentMessage),
       deliveries: deliveries.map(presentDelivery),

@@ -28,6 +28,13 @@ function presentProfile(profile: Profile) {
     availabilityStatus: profile.availabilityStatus,
     publishedAt: profile.publishedAt?.toISOString() ?? null,
     category: profile.settings?.category ?? null,
+    /**
+     * Os nichos declarados são públicos — servem para ser encontrado. O
+     * público declarado **não vem aqui**: mostrá-lo a quem visita é uma
+     * decisão de produto que ninguém tomou, e fica em `settings`, que só o
+     * dono lê.
+     */
+    niches: profile.settings?.niches ?? [],
     location: profile.settings?.location ?? null,
     avatarUrl: profile.settings?.avatarUrl ?? null,
     responseTimeHours: profile.settings?.responseTimeHours ?? null,

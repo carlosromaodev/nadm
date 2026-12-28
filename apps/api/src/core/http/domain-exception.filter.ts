@@ -8,6 +8,7 @@ import type { Response } from 'express';
 import {
   BusinessRuleError,
   DomainError,
+  ExternalServiceUnavailableError,
   ForbiddenActionError,
   ResourceConflictError,
   ResourceNotFoundError,
@@ -31,6 +32,7 @@ function statusFor(error: DomainError): number {
   if (error instanceof ResourceNotFoundError) return HttpStatus.NOT_FOUND;
   if (error instanceof ForbiddenActionError) return HttpStatus.FORBIDDEN;
   if (error instanceof ResourceConflictError) return HttpStatus.CONFLICT;
+  if (error instanceof ExternalServiceUnavailableError) return HttpStatus.SERVICE_UNAVAILABLE;
   if (error instanceof BusinessRuleError) return HttpStatus.UNPROCESSABLE_ENTITY;
   return HttpStatus.BAD_REQUEST;
 }

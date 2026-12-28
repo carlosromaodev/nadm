@@ -1,5 +1,11 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { SmsModule } from '@/modules/sms/sms.module';
+import { PhoneRegistrationController } from './http/phone-registration.controller';
+import { CompletePhoneRegistrationUseCase, RequestRegistrationSmsUseCase, UpdateRegistrationNameUseCase } from './application/use-cases/phone-registration.use-case';
+import { PhoneRegistrationsRepository, RegistrationCodes } from './application/ports/phone-registration.repository';
+import { PrismaPhoneRegistrationsRepository } from './infra/prisma/prisma-phone-registrations.repository';
+import { SecureRegistrationCodes } from './infra/registration-codes';
 import type { Env } from '@/core/config/env';
 import { DevSessionPolicy, DevSessionRepository } from './application/ports/dev-session.repository';
 import { CreateDevSessionUseCase } from './application/use-cases/create-dev-session.use-case';
@@ -28,8 +34,13 @@ import {
 
 @Global()
 @Module({
-  controllers: [DevSessionController, IdentityVerificationController, AdminIdentityVerificationController],
+  imports: [SmsModule],
+  controllers: [DevSessionController, IdentityVerificationController, AdminIdentityVerificationController, PhoneRegistrationController],
   providers: [
+    { provide: PhoneRegistrationsRepository, useClass: PrismaPhoneRegistrationsRepository },
+    { provide: RegistrationCodes, inject: [ConfigService], useFactory: (config: ConfigService<Env, true>) =>
+      new SecureRegistrationCodes(config.get('REGISTRATION_OTP_SECRET', { infer: true }), config.get('SMS_PROVIDER', { infer: true }) === 'fake') },
+    RequestRegistrationSmsUseCase, CompletePhoneRegistrationUseCase, UpdateRegistrationNameUseCase,
     { provide: UsersRepository, useClass: PrismaUsersRepository },
     { provide: AccountsRepository, useClass: PrismaAccountsRepository },
     { provide: DevSessionRepository, useClass: PrismaDevSessionRepository },

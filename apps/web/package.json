@@ -3,9 +3,9 @@
   "private": true,
   "scripts": {
     "dev": "node ../../scripts/dev.mjs --web-only",
-    "dev:server": "next dev --hostname 127.0.0.1 --port 3001",
+    "dev:server": "next dev --turbopack --hostname 0.0.0.0 --port 3001",
     "build": "next build",
-    "start": "next start --hostname 127.0.0.1 --port 3001",
+    "start": "next start --hostname 0.0.0.0 --port 3001",
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"

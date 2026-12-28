@@ -24,6 +24,7 @@ export interface DeliveryReceipt {
  */
 export abstract class NotificationChannel {
   abstract readonly provider: string;
+  providerFor(_kind: ChannelKind): string { return this.provider; }
 
   /** Os canais que esta implementação sabe servir. */
   abstract supports(kind: ChannelKind): boolean;

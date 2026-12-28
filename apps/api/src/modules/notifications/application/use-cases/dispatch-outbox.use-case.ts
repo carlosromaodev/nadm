@@ -114,7 +114,7 @@ export class DispatchOutboxUseCase {
           channel: canal,
           template: plano.template,
           idempotencyKey: plano.idempotencyKey,
-          provider: this.channel.provider,
+          provider: this.channel.providerFor(canal),
           providerReference: null,
           sentAt: now,
         },

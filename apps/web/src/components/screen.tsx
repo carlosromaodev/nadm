@@ -15,14 +15,16 @@ export function Screen({
   header,
   footer,
   contentClassName = '',
+  brand = false,
 }: {
   children: ReactNode;
   header?: ReactNode;
   footer?: ReactNode;
   contentClassName?: string;
+  brand?: boolean;
 }) {
   return (
-    <div className="app-screen flex h-full min-h-0 flex-1 flex-col">
+    <div data-conta={brand ? "marca" : undefined} className="app-screen flex h-full min-h-0 flex-1 flex-col bg-bg">
       <a className="skip-link" href="#conteudo">Saltar para o conteúdo</a>
       {header ? <header className="screen-header safe-top flex-none px-4 pb-2.5">{header}</header> : null}
       <main id="conteudo" tabIndex={-1} className={`screen-content rolo min-h-0 flex-1 px-4 pt-0.5 pb-3 ${!header ? 'safe-top' : ''} ${contentClassName}`}>{children}</main>

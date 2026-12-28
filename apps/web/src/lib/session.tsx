@@ -37,8 +37,8 @@ interface SessionValue {
   profileReady: boolean;
   profileError: string | null;
   refreshProfile: () => void;
-  mode: 'buyer' | 'creator';
-  setMode: (mode: 'buyer' | 'creator') => void;
+  mode: 'buyer' | 'creator' | 'brand';
+  setMode: (mode: 'buyer' | 'creator' | 'brand') => void;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -50,12 +50,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [profileReady, setProfileReady] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
-  const [mode, setModeState] = useState<'buyer' | 'creator'>('buyer');
+  const [mode, setModeState] = useState<'buyer' | 'creator' | 'brand'>('buyer');
 
   useEffect(() => {
     try {
       setUserIdState(window.localStorage.getItem(CHAVE));
-      setModeState(window.localStorage.getItem('nadm.mode') === 'creator' ? 'creator' : 'buyer');
+      const savedMode = window.localStorage.getItem('nadm.mode');
+      setModeState(savedMode === 'creator' || savedMode === 'brand' ? savedMode : 'buyer');
     } catch { /* Private browsing may disable storage. */ }
     setReady(true);
   }, []);
@@ -71,7 +72,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUserIdState(id);
   }, []);
 
-  const setMode = useCallback((value: 'buyer' | 'creator') => {
+  const setMode = useCallback((value: 'buyer' | 'creator' | 'brand') => {
     setModeState(value);
     try { window.localStorage.setItem('nadm.mode', value); } catch { /* Optional preference. */ }
   }, []);

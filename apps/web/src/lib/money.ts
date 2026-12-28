@@ -33,6 +33,26 @@ export function formatMoney(value: MoneyValue): string {
   return `${value.currency === 'AOA' ? formatted.replace(/,00$/, '') : formatted} ${simbolo(value.currency)}`;
 }
 
+/**
+ * A conta que o comprador vai ver, estimada antes de o pedido existir.
+ *
+ * A repartição verdadeira é do servidor e vem no `Deal` (DP-07: 5% de cada
+ * lado). Isto serve para o ecrã poder dizer o total **antes** do botão, como o
+ * design o escreve, e por isso é sempre apresentada como estimativa. Tudo em
+ * `BigInt`: nenhum valor monetário passa por vírgula flutuante.
+ */
+export function estimativaDaCompra(price: MoneyValue): {
+  price: MoneyValue;
+  buyerFee: MoneyValue;
+  total: MoneyValue;
+} {
+  const base = BigInt(price.amount);
+  const fee = base * 5n / 100n;
+  const money = (value: bigint): MoneyValue => ({ amount: value.toString(), currency: price.currency });
+
+  return { price, buyerFee: money(fee), total: money(base + fee) };
+}
+
 export function simbolo(currency: string): string {
   return currency === 'AOA' ? 'Kz' : currency;
 }

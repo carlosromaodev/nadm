@@ -14,7 +14,7 @@ describe('GetDealUseCase', () => {
     ctx = makeTestContext();
     journey = makeJourney(ctx);
 
-    useCase = new GetDealUseCase(ctx.transactions, ctx.deals, ctx.messages, ctx.deliveries, ctx.counterOffers, ctx.disputes);
+    useCase = new GetDealUseCase(ctx.transactions, ctx.deals, ctx.messages, ctx.deliveries, ctx.counterOffers, ctx.disputes, ctx.users);
 
     ctx.seedUser({ id: 'buyer' });
     ctx.seedCreator({ id: 'creator', handle: 'nelsonbeats' });
@@ -45,6 +45,9 @@ describe('GetDealUseCase', () => {
     const detalhe = await useCase.execute({ actorUserId: 'creator', dealId: deal.id });
 
     expect(detalhe.viewerRole).toBe('creator');
+    expect(detalhe.counterparty).toEqual({ displayName: (await ctx.users.findById('buyer'))!.displayName });
+    expect(detalhe.counterparty).not.toHaveProperty('phone');
+    expect(detalhe.counterparty).not.toHaveProperty('userId');
   });
 
   it('um terceiro não encontra o pedido (RN-063)', async () => {
@@ -80,7 +83,7 @@ describe('ListDealsUseCase', () => {
     ctx = makeTestContext();
     journey = makeJourney(ctx);
 
-    useCase = new ListDealsUseCase(ctx.transactions, ctx.deals);
+    useCase = new ListDealsUseCase(ctx.transactions, ctx.deals, ctx.users);
 
     ctx.seedUser({ id: 'buyer' });
     ctx.seedUser({ id: 'outro-comprador' });
@@ -95,7 +98,7 @@ describe('ListDealsUseCase', () => {
     const lista = await useCase.execute({ actorUserId: 'buyer', role: 'buyer' });
 
     expect(lista).toHaveLength(1);
-    expect(lista[0].isBuyer('buyer')).toBe(true);
+    expect(lista[0].deal.isBuyer('buyer')).toBe(true);
   });
 
   it('lista ao criador todos os pedidos que recebeu', async () => {
@@ -105,6 +108,25 @@ describe('ListDealsUseCase', () => {
     const lista = await useCase.execute({ actorUserId: 'creator', role: 'creator' });
 
     expect(lista).toHaveLength(2);
+  });
+
+  it('diz ao criador quem pediu — só o nome, e nunca mais do que isso', async () => {
+    await journey.advanceTo('PROPOSED', { buyerUserId: 'buyer' });
+
+    const lista = await useCase.execute({ actorUserId: 'creator', role: 'creator' });
+    const comprador = (await ctx.users.findById('buyer'))!;
+
+    expect(lista[0].counterparty).toEqual({ displayName: comprador.displayName });
+    expect(Object.keys(lista[0].counterparty!)).toEqual(['displayName']);
+  });
+
+  it('ao comprador identifica o criador, e não o próprio comprador', async () => {
+    await journey.advanceTo('PROPOSED', { buyerUserId: 'buyer' });
+
+    const lista = await useCase.execute({ actorUserId: 'buyer', role: 'buyer' });
+    const criador = (await ctx.users.findById('creator'))!;
+
+    expect(lista[0].counterparty).toEqual({ displayName: criador.displayName });
   });
 
   it('não devolve nada a quem não tem pedidos', async () => {
@@ -127,7 +149,7 @@ describe('ListDealsUseCase', () => {
     });
 
     expect(pagos).toHaveLength(1);
-    expect(pagos[0].status).toBe('PAID');
+    expect(pagos[0].deal.status).toBe('PAID');
   });
 });
 
