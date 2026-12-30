@@ -1,3 +1,5 @@
+import { vercelIngress } from './core/auth/vercel-ingress';
+import type { Request, Response, NextFunction } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -19,6 +21,13 @@ async function bootstrap(): Promise<void> {
   app.useBodyParser('json', { limit: '15mb' });
   const config = app.get(ConfigService<Env, true>);
 
+  if(config.get('VERCEL_PILOT_OWNER',{infer:true})) {
+    const allowed=vercelIngress({owner:config.get('VERCEL_PILOT_OWNER',{infer:true})!,ownerId:config.get('VERCEL_PILOT_OWNER_ID',{infer:true})!,project:config.get('VERCEL_PILOT_PROJECT',{infer:true})!,projectId:config.get('VERCEL_PILOT_PROJECT_ID',{infer:true})!,audience:config.get('VERCEL_PILOT_AUDIENCE',{infer:true})!});
+    app.use(async (req:Request,res:Response,next:NextFunction)=>{
+      if(!await allowed(req.header('authorization'))) {res.setHeader('Cache-Control','no-store');res.status(401).json({message:'Acesso reservado ao piloto NaDM.'});return;}
+      next();
+    });
+  }
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new DomainExceptionFilter());
   app.enableCors({ origin: config.get('AUTH_ADAPTER', { infer: true }) === 'real' ? new URL(config.get('INSTAGRAM_REDIRECT_URI')!).origin : config.get('CORS_ORIGIN', { infer: true }), credentials: config.get('AUTH_ADAPTER', { infer: true }) === 'real' });

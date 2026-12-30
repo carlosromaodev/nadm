@@ -19,7 +19,7 @@ export class InstagramAuthController {
   async session(@Req() req:Request,@Res({passthrough:true}) res:Response) {
     privateResponse(res);
     const user=await this.sessions.resolve(cookieValue(req.headers.cookie,SESSION_COOKIE));
-    return {adapter:this.sessions.enabled?'real':'dev',instagramEnabled:this.sessions.enabled,user};
+    return {adapter:this.sessions.enabled?'real':'dev',instagramEnabled:this.sessions.providerReady,user};
   }
 
   @Public()
@@ -37,7 +37,7 @@ export class InstagramAuthController {
   @Get('instagram/callback')
   async callback(@Req() req:Request,@Res() res:Response) {
     privateResponse(res);
-    if(!this.sessions.enabled) {res.redirect(303,'/entrar?instagram=unavailable');return;}
+    if(!this.sessions.providerReady) {res.redirect(303,'/entrar?instagram=unavailable');return;}
     const browser=cookieValue(req.headers.cookie,OAUTH_COOKIE);
     const oldSession=cookieValue(req.headers.cookie,SESSION_COOKIE);
     res.clearCookie(OAUTH_COOKIE,cookieOptions);

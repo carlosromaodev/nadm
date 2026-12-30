@@ -64,3 +64,30 @@ pela API. Validar cada operação e apresentar prova de uso na App Review.
 Referências oficiais:
 - https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login/
 - https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started/
+
+## Piloto hospedado Vercel + VPS
+
+O frontend é uma instalação independente, protegida por Vercel Authentication
+em todos os domínios. O Route Handler `/api/[...path]` obtém uma identidade
+OIDC de curta duração da Vercel para a audiência HTTPS do backend.
+O backend valida assinatura JWKS, expiração, issuer, audiência, subject,
+ID da equipa e do projecto, e o ambiente da implantação; pedidos directos
+sem token são rejeitados. Não envia cookies de autenticação Vercel à VPS.
+A conta Instagram pode permanecer indisponível (`INSTAGRAM_LOGIN_ENABLED=false`)
+até configurar o segredo real no servidor; o adaptador continua real e não aceita
+identidades de desenvolvimento. O projecto de ensaio não activa dinheiro real.
+
+Para executar no servidor, criar ficheiros locais privados `db.env`,
+`migrate.env` e `api.env` para `infra/pilot/compose.yml`, utilizar
+PostgreSQL exclusivamente do piloto e gerar as senhas na VPS.
+A imagem da API deve ser etiquetada com o SHA exacto; a migração usa o papel
+dono, o processo API o papel restrito. Nunca expor a porta PostgreSQL.
+Configurar `NADM_PILOT_API_ORIGIN` na Vercel e as variáveis
+`VERCEL_PILOT_OWNER`, `VERCEL_PILOT_OWNER_ID`, `VERCEL_PILOT_PROJECT`,
+`VERCEL_PILOT_PROJECT_ID`, `VERCEL_PILOT_AUDIENCE` na VPS.
+A audiência deve ser a origem HTTPS do backend. Usar o callback da origem
+estável do frontend, não o hostname interno do backend.
+GIFs e media grandes precisam de fluxo de upload dedicado antes do lançamento
+devido aos limites de tamanho de pedido do proxy Vercel.
+
+Referências: https://vercel.com/docs/oidc/api e https://vercel.com/docs/oidc/reference.

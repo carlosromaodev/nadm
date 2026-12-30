@@ -14,6 +14,12 @@ const envSchema = z.object({
   PLATFORM_FEE_BP: z.coerce.number().int().min(0).max(10_000).default(500),
   /** Ver DP-01: `dev` recusa arrancar com NODE_ENV=production. */
   AUTH_ADAPTER: z.enum(['dev', 'real']).default('dev'),
+  INSTAGRAM_LOGIN_ENABLED: z.enum(['true','false']).optional(),
+  VERCEL_PILOT_OWNER: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  VERCEL_PILOT_OWNER_ID: z.string().optional(),
+  VERCEL_PILOT_PROJECT: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  VERCEL_PILOT_PROJECT_ID: z.string().optional(),
+  VERCEL_PILOT_AUDIENCE: z.string().url().optional(),
   INSTAGRAM_APP_ID: z.string().regex(/^\d+$/).optional(),
   INSTAGRAM_APP_SECRET: z.string().min(16).optional(),
   INSTAGRAM_REDIRECT_URI: z.string().url().optional(),
@@ -63,7 +69,7 @@ export function validateEnv(source: Record<string, unknown>): Env {
   if (env.AUTH_ADAPTER === 'real') {
     if (env.NODE_ENV === 'production') throw new Error('Instagram login em ensaio; produção continua bloqueada até DP-01 e revisão de segurança.');
     if (env.PAYMENTS_PROVIDER !== 'fake' || env.NOTIFICATIONS_PROVIDER !== 'fake') throw new Error('Ensaio Instagram não pode activar pagamentos ou notificações reais.');
-    if (!env.INSTAGRAM_APP_ID || !env.INSTAGRAM_APP_SECRET || !env.INSTAGRAM_REDIRECT_URI || !env.INSTAGRAM_TOKEN_ENCRYPTION_KEY)
+    if (!env.INSTAGRAM_REDIRECT_URI || !env.INSTAGRAM_TOKEN_ENCRYPTION_KEY || (env.INSTAGRAM_LOGIN_ENABLED !== 'false' && (!env.INSTAGRAM_APP_ID || !env.INSTAGRAM_APP_SECRET)))
       throw new Error('Configura Instagram App ID, segredo, callback HTTPS e chave de cifra.');
     const callback = new URL(env.INSTAGRAM_REDIRECT_URI);
     if (callback.protocol !== 'https:' || callback.username || callback.password || callback.search || callback.hash ||
@@ -74,5 +80,7 @@ export function validateEnv(source: Record<string, unknown>): Env {
     if (!scopes.includes('instagram_business_basic') || scopes.some(s=>!permitted.has(s)))
       throw new Error('INSTAGRAM_SCOPES exige instagram_business_basic e apenas permissões suportadas.');
   }
+  const gateway=[env.VERCEL_PILOT_OWNER,env.VERCEL_PILOT_OWNER_ID,env.VERCEL_PILOT_PROJECT,env.VERCEL_PILOT_PROJECT_ID,env.VERCEL_PILOT_AUDIENCE];
+  if(gateway.some(Boolean) && (!gateway.every(Boolean) || env.AUTH_ADAPTER!=='real' || new URL(env.VERCEL_PILOT_AUDIENCE!).protocol!=='https:')) throw new Error('Acesso Vercel exige projecto, equipa, audiência HTTPS e autenticação real.');
   return env;
 }

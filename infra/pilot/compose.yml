@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: db.env
+    restart: unless-stopped
+    networks: [private]
+    volumes: [database:/var/lib/postgresql/data]
+    mem_limit: 400m
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U nadm -d nadm"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  api:
+    image: ${NADM_PILOT_IMAGE:?Set immutable pilot image tag}
+    container_name: nadm-pilot-api
+    env_file: api.env
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [private, edge]
+    volumes: [media:/app/apps/api/var/media]
+    mem_limit: 450m
+    cpus: 0.70
+    security_opt: [no-new-privileges:true]
+  migrate:
+    image: ${NADM_PILOT_IMAGE:?Set immutable pilot image tag}
+    profiles: [migrate]
+    env_file: migrate.env
+    command: ["npm","run","db:migrate"]
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [private]
+networks:
+  private:
+    internal: true
+  edge:
+    external: true
+    name: dokploy-network
+volumes:
+  database:
+  media:

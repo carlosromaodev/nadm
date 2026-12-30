@@ -24,10 +24,6 @@ const config: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
   allowedDevOrigins: devOrigins,
-  async rewrites() {
-    const upstream = (process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3333/api').replace(/\/$/, '');
-    return [{ source: '/api/:path*', destination: `${upstream}/:path*` }];
-  },
   /**
    * `typedRoutes` fica desligado de propósito.
    *

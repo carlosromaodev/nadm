@@ -10,8 +10,9 @@ export class InstagramAuthService {
   constructor(private readonly prisma: PrismaService, private readonly config: ConfigService<Env,true>) {}
 
   get enabled(): boolean { return this.config.get('AUTH_ADAPTER',{infer:true}) === 'real'; }
+  get providerReady(): boolean { return this.enabled && this.config.get('INSTAGRAM_LOGIN_ENABLED',{infer:true}) !== 'false'; }
   private cfg(): InstagramConfig {
-    if (!this.enabled) throw new ForbiddenException('A ligação Instagram está desactivada.');
+    if (!this.providerReady) throw new ForbiddenException('A ligação Instagram está desactivada.');
     return {
       appId:this.config.get('INSTAGRAM_APP_ID')!, appSecret:this.config.get('INSTAGRAM_APP_SECRET')!,
       redirectUri:this.config.get('INSTAGRAM_REDIRECT_URI')!, graphVersion:this.config.get('INSTAGRAM_GRAPH_VERSION'),
@@ -19,7 +20,7 @@ export class InstagramAuthService {
       encryptionKey:this.config.get('INSTAGRAM_TOKEN_ENCRYPTION_KEY')!,
     };
   }
-  get origin(): string { return new URL(this.cfg().redirectUri).origin; }
+  get origin(): string { return new URL(this.config.get('INSTAGRAM_REDIRECT_URI',{infer:true})!).origin; }
   assertOrigin(value?: string): void {
     if (!this.enabled || value !== this.origin) throw new ForbiddenException('Origem inválida.');
   }
