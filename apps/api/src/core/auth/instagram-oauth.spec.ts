@@ -33,6 +33,17 @@ describe('Instagram OAuth',()=>{
     expect(String(f.mock.calls[1][0])).toContain('https://graph.instagram.com/access_token?');
     expect(String(f.mock.calls[2][0])).toContain('https://graph.instagram.com/v27.0/me?');
   });
+  it('preserves a raw 17-digit JSON numeric Instagram ID exactly',async()=>{
+    const f=provider();
+    f.mockReset().mockResolvedValueOnce(new Response('{"data":[{"user_id":17841400000000001,"access_token":"short-test-token","permissions":["instagram_business_basic"]}]}'))
+      .mockResolvedValueOnce(json({access_token:'long-test-token',expires_in:60*86400}))
+      .mockResolvedValueOnce(json({id:'17841400000000001',user_id:'98765432101234567',username:'creator.test',account_type:'BUSINESS'}));
+    expect((await exchangeInstagram(cfg,'code-1',f)).subject).toBe('17841400000000001');
+  });
+  it('categorizes HTTP provider errors without returning response content',async()=>{
+    const f=vi.fn<typeof fetch>().mockResolvedValueOnce(new Response('secret-not-for-logs',{status:400}));
+    await expect(exchangeInstagram(cfg,'code-1',f)).rejects.toMatchObject({stage:'short-token',status:400,message:'Não foi possível concluir a autorização Instagram.'});
+  });
   it('fails closed on revoked scope or mismatched provider identity',async()=>{
     await expect(exchangeInstagram(cfg,'code-1',provider([]))).rejects.toThrow('acesso básico');
     await expect(exchangeInstagram(cfg,'code-1',provider([BASIC_SCOPE],{id:'42',user_id:'43',username:'another'}))).rejects.toThrow('divergente');

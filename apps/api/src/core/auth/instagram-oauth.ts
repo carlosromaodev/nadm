@@ -62,19 +62,31 @@ function token(input: unknown): string {
   if (typeof input !== 'string' || input.length < 5 || input.length > 4096 || /\s/.test(input)) throw new Error('Token Instagram inválido');
   return input;
 }
-async function responseJson(fetcher: typeof fetch, url: URL|string, init?: RequestInit): Promise<Record<string,unknown>> {
+type ProviderStage = 'short-token' | 'long-token' | 'profile';
+export class InstagramProviderError extends Error {
+  constructor(readonly stage: ProviderStage, readonly status?: number) { super('Não foi possível concluir a autorização Instagram.'); }
+}
+// Meta may encode a 17-digit ID as a JSON number. Restore the exact decimal
+// representation before the JS number can round it; never use a rounded ID.
+function parseProviderJson(text: string): unknown {
+  return JSON.parse(text, (key, value, context?:{source?:string}) => {
+    if ((key === 'id' || key === 'user_id') && typeof value === 'number' && /^\d{1,32}$/.test(context?.source ?? '')) return context!.source;
+    return value;
+  });
+}
+async function responseJson(stage: ProviderStage, fetcher: typeof fetch, url: URL|string, init?: RequestInit): Promise<Record<string,unknown>> {
   try {
     const response = await fetcher(url, {...init, redirect:'error', signal: AbortSignal.timeout(10000)});
-    if (!response.ok) throw new Error('Falha Instagram');
-    return item(await response.json());
-  } catch { throw new Error('Não foi possível concluir a autorização Instagram.'); }
+    if (!response.ok) throw new InstagramProviderError(stage,response.status);
+    return item(parseProviderJson(await response.text()));
+  } catch (error) { if(error instanceof InstagramProviderError) throw error; throw new InstagramProviderError(stage); }
 }
 
 /** Only documented Meta endpoints, server-side, never exposes code/token/secret. */
 export async function exchangeInstagram(cfg: InstagramConfig, code: string, fetcher: typeof fetch = fetch, now = new Date()): Promise<InstagramGrant> {
   if (typeof code !== 'string' || !/^[A-Za-z0-9._~-]{1,2048}$/.test(code)) throw new Error('Código Instagram inválido');
   const form = new URLSearchParams({client_id:cfg.appId,client_secret:cfg.appSecret,grant_type:'authorization_code',redirect_uri:cfg.redirectUri,code});
-  const short = await responseJson(fetcher,'https://api.instagram.com/oauth/access_token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:form});
+  const short = await responseJson('short-token',fetcher,'https://api.instagram.com/oauth/access_token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:form});
   const subject = safeId(short.user_id);
   const granted = (Array.isArray(short.permissions) ? short.permissions : typeof short.permissions === 'string' ? short.permissions.split(',') : [])
     .filter((scope):scope is string=>typeof scope==='string').map(scope=>scope.trim());
@@ -82,13 +94,13 @@ export async function exchangeInstagram(cfg: InstagramConfig, code: string, fetc
   if (!grantedScopes.includes(BASIC_SCOPE)) throw new Error('O Instagram não concedeu acesso básico.');
   const long = new URL('https://graph.instagram.com/access_token');
   long.search = new URLSearchParams({grant_type:'ig_exchange_token',client_secret:cfg.appSecret,access_token:token(short.access_token)}).toString();
-  const extended = await responseJson(fetcher,long);
+  const extended = await responseJson('long-token',fetcher,long);
   const accessToken = token(extended.access_token);
   if (typeof extended.expires_in !== 'number' || !Number.isSafeInteger(extended.expires_in) || extended.expires_in <= 0 || extended.expires_in > 61*86400) throw new Error('Expiração Instagram inválida');
   const profileUrl = new URL('https://graph.instagram.com/'+cfg.graphVersion+'/me');
   profileUrl.searchParams.set('fields','id,user_id,username,name,account_type');
   profileUrl.searchParams.set('access_token',accessToken);
-  const profile = await responseJson(fetcher,profileUrl);
+  const profile = await responseJson('profile',fetcher,profileUrl);
   if (profile.id !== undefined && safeId(profile.id) !== subject) throw new Error('Identidade Instagram divergente');
   const accountId = safeId(profile.user_id ?? profile.id);
   const username = typeof profile.username === 'string' && /^[A-Za-z0-9._]{1,30}$/.test(profile.username) ? profile.username : '';
