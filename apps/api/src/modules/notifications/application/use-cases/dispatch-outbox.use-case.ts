@@ -101,6 +101,7 @@ export class DispatchOutboxUseCase {
     // Uma conta suspensa não é notificada: a plataforma fechou-lhe a porta, e
     // continuar a escrever-lhe seria falar sozinha.
     if (!user || user.status !== 'ACTIVE') return false;
+    if ((canal === 'SMS' && !user.phone) || (canal === 'EMAIL' && !user.email)) return false;
 
     // A gravação vem **antes** do envio, de propósito. Entre gravar e enviar
     // pode falhar tudo, e o pior que acontece é uma notificação perdida; pela

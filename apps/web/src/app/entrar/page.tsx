@@ -9,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { Botao } from '@/components/ui';
 import { safeNext } from '@/lib/navigation';
 import { useSession } from '@/lib/session';
+import { api } from '@/lib/api';
 
 const providers: { name: string; icon: IconName }[] = [
   { name: 'TikTok', icon: 'tiktok' }, { name: 'Facebook', icon: 'facebook' }, { name: 'Google', icon: 'google' },
@@ -16,19 +17,36 @@ const providers: { name: string; icon: IconName }[] = [
 
 export default function EntrarPage() {
   const router = useRouter();
-  const { setUserId, setMode } = useSession();
+  const { setUserId, setMode, adapter, instagramEnabled, ready } = useSession();
+  const [connecting,setConnecting]=useState(false);
+  const [loginError,setLoginError]=useState('');
   const [step, setStep] = useState<'choose' | 'phone'>('choose');
   const [telefone, setTelefone] = useState('');
   const [notice, setNotice] = useState('');
   const [demo, setDemo] = useState(false);
   const [next, setNext] = useState('/');
-  useEffect(() => setNext(safeNext(new URLSearchParams(window.location.search).get('next'))), []);
+  useEffect(() => {
+    const params=new URLSearchParams(window.location.search);
+    setNext(safeNext(params.get('next')));
+    if(params.get('instagram')==='cancelled') setLoginError('Cancelaste a autorização do Instagram. Podes tentar novamente.');
+    else if(params.has('instagram')) setLoginError('Não foi possível entrar com Instagram. Confirma se a tua conta é profissional e está autorizada para o teste.');
+  }, []);
+  async function instagramLogin() {
+    if(!instagramEnabled || connecting)return;
+    setConnecting(true);setLoginError('');
+    try{
+      const {authorizationUrl}=await api<{authorizationUrl:string}>('/auth/instagram/start',{method:'POST',body:{next}});
+      const u=new URL(authorizationUrl);
+      if(u.origin!=='https://www.instagram.com'||u.pathname!=='/oauth/authorize')throw new Error('Destino inesperado');
+      window.location.assign(authorizationUrl);
+    }catch(error){setLoginError(error instanceof Error?error.message:'Não foi possível ligar ao Instagram.');setConnecting(false);}
+  }
   function unavailable(method: string) {
-    setNotice(method + ' ainda não está disponível nesta demonstração. Podes explorar com uma conta de teste.');
+    setNotice(method + ' ainda não está disponível.');
   }
   const dialogs = <>
-    {notice && <AppSheet title="Ainda não disponível" onClose={() => setNotice('')}><p className="text-[13px] font-bold leading-relaxed text-dim">{notice}</p><Botao bloco className="mt-5" onClick={() => { setNotice(''); setDemo(true); }}>Experimentar a NaDM</Botao></AppSheet>}
-    {demo && <AppSheet title="Experimentar a NaDM" onClose={() => setDemo(false)}>
+    {notice && <AppSheet title="Ainda não disponível" onClose={() => setNotice('')}><p className="text-[13px] font-bold leading-relaxed text-dim">{notice}</p>{adapter==='dev'&&<Botao bloco className="mt-5" onClick={() => { setNotice(''); setDemo(true); }}>Experimentar a NaDM</Botao>}</AppSheet>}
+    {demo && adapter==='dev' && <AppSheet title="Experimentar a NaDM" onClose={() => setDemo(false)}>
       <p className="mb-4 text-[12.5px] font-bold leading-relaxed text-dim">Escolhe uma conta de demonstração. Não são feitas cobranças reais.</p>
       <div className="flex flex-col gap-2">{[
         { id: '11111111-1111-4111-8111-111111111111', name: 'Entrar como criador', mode: 'creator' as const, icon: 'sparkle' as const },
@@ -51,15 +69,15 @@ export default function EntrarPage() {
   </Screen>;
 
   return <Screen contentClassName="login-content">
-    <div className="flex flex-col items-start"><Flor className="anima-carimbo size-14" /><h1 className="mt-3.5 text-[34px] leading-none font-[1000] tracking-[-.055em]">NaDM</h1><p className="mt-2 max-w-[26ch] text-[14px] font-bold leading-[1.5] text-dim [text-wrap:pretty]">A tua DM passa a loja. Entra com a conta onde já tens público — criamos o teu perfil na mesma altura.</p></div>
+    <div className="flex flex-col items-start"><Flor className="anima-carimbo size-14" /><h1 className="mt-3.5 text-[34px] leading-none font-[1000] tracking-[-.055em]">NaDM</h1><p className="mt-2 max-w-[26ch] text-[14px] font-bold leading-[1.5] text-dim [text-wrap:pretty]">A tua DM passa a loja. Entra com a tua conta profissional do Instagram e prepara o teu perfil NaDM.</p></div>
     <div className="mt-[26px] flex flex-col gap-2">
-      <button className="social-button primary toque" onClick={() => unavailable('A entrada com Instagram')}><Icon name="instagram" /><span className="flex-1">Continuar com Instagram</span><Icon name="arrow" className="size-4" /></button>
+      <button className="social-button primary toque" disabled={!ready||connecting} onClick={() => instagramEnabled ? void instagramLogin() : unavailable('A entrada com Instagram')}><Icon name="instagram" /><span className="flex-1">{connecting?'A ligar ao Instagram…':'Continuar com Instagram'}</span><Icon name="arrow" className="size-4" /></button>{loginError&&<p role="alert" className="text-[12px] text-danger font-bold">{loginError}</p>}
       <button className="social-button phone toque" onClick={() => setStep('phone')}><Icon name="phone" /><span className="flex-1">Continuar com o meu número</span><Icon name="arrow" className="size-4" /></button>
       <div className="mx-0.5 mt-3.5 mb-1.5 flex items-center gap-[11px]"><span className="h-px flex-1 bg-line" /><span className="text-[9.5px] font-extrabold uppercase tracking-[.14em] text-dim">ou</span><span className="h-px flex-1 bg-line" /></div>
       {providers.map(provider => <button key={provider.name} className="social-button toque" onClick={() => unavailable('A entrada com ' + provider.name)}><span className="flex size-[34px] items-center justify-center rounded-full bg-surface2"><Icon name={provider.icon} className="size-[17px]" /></span><span>Continuar com {provider.name}</span></button>)}
     </div>
     <div className="mt-auto pt-5">
-      <div className="flex items-start gap-[9px] rounded-[18px] border border-line bg-wash px-[13px] py-3"><Icon name="lock" className="mt-px size-[15px] text-lime-text" /><p className="text-[11.5px] font-bold leading-[1.45] text-dim">Nunca publicamos nada em teu nome nem lemos as tuas mensagens.</p></div>
+      <div className="flex items-start gap-[9px] rounded-[18px] border border-line bg-wash px-[13px] py-3"><Icon name="lock" className="mt-px size-[15px] text-lime-text" /><p className="text-[11.5px] font-bold leading-[1.45] text-dim">A entrada pede acesso ao perfil profissional. Publicações, mensagens e outras permissões só são usadas após a tua autorização.</p></div>
       <button className="mt-2 min-h-11 w-full text-[11.5px] font-extrabold text-lime-text underline decoration-lime-text/40 underline-offset-4" onClick={() => setDemo(true)}>Experimentar a demonstração</button>
     </div>
     {dialogs}

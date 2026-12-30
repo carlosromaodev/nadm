@@ -10,7 +10,7 @@ import {
 
 interface UserRow {
   id: string;
-  phone: string;
+  phone: string | null;
   email: string | null;
   displayName: string;
   roles: string[];

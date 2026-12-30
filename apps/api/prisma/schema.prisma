@@ -41,7 +41,7 @@ enum AccountType {
 
 model User {
   id                String            @id @default(uuid()) @db.Uuid
-  phone             String            @unique
+  phone             String?           @unique
   email             String?           @unique
   displayName       String            @map("display_name")
   roles             Role[]
@@ -55,6 +55,8 @@ model User {
 
   accounts   Account[]
   profile    Profile?
+  instagramIdentity InstagramIdentity?
+  authSessions AuthSession[]
   deals                 Deal[]                 @relation("DealBuyer")
   messages              Message[]
   counterOffers         DealCounterOffer[]
@@ -91,6 +93,40 @@ model Account {
 }
 
 // ─────────────────────────────────────────────────── 002 profiles + offers
+
+// ──────────────────────────────────────────────── 023 Instagram login
+model InstagramIdentity {
+  userId             String   @id @map("user_id") @db.Uuid
+  instagramSubject   String   @unique @map("instagram_subject")
+  instagramAccountId String   @unique @map("instagram_account_id")
+  username           String
+  grantedScopes      String[] @map("granted_scopes")
+  encryptedToken     String   @map("encrypted_token")
+  tokenExpiresAt     DateTime @map("token_expires_at") @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("instagram_identities")
+}
+
+model InstagramOAuthAttempt {
+  stateHash   String   @id @map("state_hash")
+  browserHash String   @map("browser_hash")
+  returnPath  String   @map("return_path")
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+  @@index([expiresAt])
+  @@map("instagram_oauth_attempts")
+}
+
+model AuthSession {
+  tokenHash String   @id @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
 
 enum AvailabilityStatus {
   AVAILABLE

@@ -14,6 +14,12 @@ const envSchema = z.object({
   PLATFORM_FEE_BP: z.coerce.number().int().min(0).max(10_000).default(500),
   /** Ver DP-01: `dev` recusa arrancar com NODE_ENV=production. */
   AUTH_ADAPTER: z.enum(['dev', 'real']).default('dev'),
+  INSTAGRAM_APP_ID: z.string().regex(/^\d+$/).optional(),
+  INSTAGRAM_APP_SECRET: z.string().min(16).optional(),
+  INSTAGRAM_REDIRECT_URI: z.string().url().optional(),
+  INSTAGRAM_TOKEN_ENCRYPTION_KEY: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+  INSTAGRAM_GRAPH_VERSION: z.string().regex(/^v\d+\.\d+$/).default('v27.0'),
+  INSTAGRAM_SCOPES: z.string().default('instagram_business_basic'),
   /**
    * Intervalo do varrimento de prazos (T13 e T10), em milissegundos. `0`
    * desliga-o — é o que os testes ponta a ponta usam, porque lá quem manda no
@@ -53,5 +59,20 @@ export function validateEnv(source: Record<string, unknown>): Env {
     throw new Error(`Invalid environment variables:\n${issues}`);
   }
 
-  return result.data;
+  const env = result.data;
+  if (env.AUTH_ADAPTER === 'real') {
+    if (env.NODE_ENV === 'production') throw new Error('Instagram login em ensaio; produção continua bloqueada até DP-01 e revisão de segurança.');
+    if (env.PAYMENTS_PROVIDER !== 'fake' || env.NOTIFICATIONS_PROVIDER !== 'fake') throw new Error('Ensaio Instagram não pode activar pagamentos ou notificações reais.');
+    if (!env.INSTAGRAM_APP_ID || !env.INSTAGRAM_APP_SECRET || !env.INSTAGRAM_REDIRECT_URI || !env.INSTAGRAM_TOKEN_ENCRYPTION_KEY)
+      throw new Error('Configura Instagram App ID, segredo, callback HTTPS e chave de cifra.');
+    const callback = new URL(env.INSTAGRAM_REDIRECT_URI);
+    if (callback.protocol !== 'https:' || callback.username || callback.password || callback.search || callback.hash ||
+        callback.pathname !== '/api/auth/instagram/callback')
+      throw new Error('INSTAGRAM_REDIRECT_URI deve ser o callback HTTPS exacto /api/auth/instagram/callback.');
+    const permitted = new Set(['instagram_business_basic','instagram_business_content_publish','instagram_business_manage_comments','instagram_business_manage_messages','instagram_business_manage_insights']);
+    const scopes = env.INSTAGRAM_SCOPES.split(',').map(s=>s.trim());
+    if (!scopes.includes('instagram_business_basic') || scopes.some(s=>!permitted.has(s)))
+      throw new Error('INSTAGRAM_SCOPES exige instagram_business_basic e apenas permissões suportadas.');
+  }
+  return env;
 }

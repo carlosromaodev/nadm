@@ -6,7 +6,7 @@ export type VerificationLevel = 'NONE' | 'PHONE' | 'IDENTITY';
 
 export interface User {
   readonly id: string;
-  readonly phone: string;
+  readonly phone: string | null;
   readonly email: string | null;
   readonly displayName: string;
   readonly roles: Role[];

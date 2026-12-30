@@ -13,6 +13,8 @@ describe('validateEnv', () => {
       PAYMENTS_PROVIDER: 'fake',
       PLATFORM_FEE_BP: 500,
       AUTH_ADAPTER: 'dev',
+      INSTAGRAM_GRAPH_VERSION: 'v27.0',
+      INSTAGRAM_SCOPES: 'instagram_business_basic',
       DEAL_DEADLINE_SWEEP_MS: 60_000,
       MINIMUM_PAYOUT_MINOR: 500_000,
       RECONCILIATION_SWEEP_MS: 3_600_000,

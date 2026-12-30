@@ -5,7 +5,7 @@ export type ChannelKind = (typeof CHANNEL_KINDS)[number];
 /** Quem recebe. O telefone e o e-mail vêm do utilizador, nunca do evento. */
 export interface Recipient {
   userId: string;
-  phone: string;
+  phone: string | null;
   email: string | null;
   displayName: string;
 }

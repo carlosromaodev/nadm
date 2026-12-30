@@ -21,7 +21,7 @@ async function bootstrap(): Promise<void> {
 
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new DomainExceptionFilter());
-  app.enableCors({ origin: config.get('CORS_ORIGIN', { infer: true }) });
+  app.enableCors({ origin: config.get('AUTH_ADAPTER', { infer: true }) === 'real' ? new URL(config.get('INSTAGRAM_REDIRECT_URI')!).origin : config.get('CORS_ORIGIN', { infer: true }), credentials: config.get('AUTH_ADAPTER', { infer: true }) === 'real' });
   app.enableShutdownHooks();
 
   await app.listen(config.get('PORT', { infer: true }));

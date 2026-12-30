@@ -83,6 +83,7 @@ export async function resetDatabase(): Promise<void> {
         reviews, content_grants, content_items, media,
         offers, profiles,
         audit_logs, outbox_events,
+        auth_sessions, instagram_identities, instagram_oauth_attempts,
         accounts, users
       RESTART IDENTITY CASCADE
     `);

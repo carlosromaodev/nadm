@@ -1,7 +1,12 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD, Reflector } from '@nestjs/core';
 import { DevAuthGuard } from './core/auth/dev-auth.guard';
+import { InstagramAuthService } from './core/auth/instagram-auth.service';
+import { InstagramAuthController } from './core/auth/instagram-auth.controller';
+import { SessionAuthGuard } from './core/auth/session-auth.guard';
+import { UsersRepository } from './modules/identity/application/ports/identity.repository';
+import type { Env } from './core/config/env';
 import { RolesGuard } from './core/auth/roles.guard';
 import { ClockModule } from './core/clock/clock.module';
 import { validateEnv } from './core/config/env';
@@ -38,10 +43,13 @@ import { DirectMessagesModule } from './modules/direct-messages/direct-messages.
     NotificationsModule,
     DirectMessagesModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, InstagramAuthController],
   providers: [
+    InstagramAuthService,
     // Autenticação exigida por omissão: uma rota sem @Public() fica fechada.
-    { provide: APP_GUARD, useClass: DevAuthGuard },
+    { provide: APP_GUARD, inject:[ConfigService,UsersRepository,Reflector,InstagramAuthService],
+      useFactory:(config:ConfigService<Env,true>,users:UsersRepository,reflector:Reflector,sessions:InstagramAuthService) =>
+        config.get('AUTH_ADAPTER',{infer:true})==='dev' ? new DevAuthGuard(users,reflector) : new SessionAuthGuard(sessions,reflector) },
     // Corre depois da autenticação e só morde nas rotas com @Roles().
     { provide: APP_GUARD, useClass: RolesGuard },
   ],

@@ -2,6 +2,8 @@ import type { MoneyValue } from './money';
 
 // Relative URLs work on localhost and on the project's ngrok tunnel alike.
 const BASE = '/api';
+let authAdapter: 'dev' | 'real' | null = null;
+export function setApiAuthAdapter(value: 'dev' | 'real' | null) { authAdapter = value; }
 
 export type DealStatus =
   | 'PROPOSED'
@@ -152,7 +154,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 
-  if (options.actorUserId) headers['X-Dev-User'] = options.actorUserId;
+  if (options.actorUserId && authAdapter === 'dev') headers['X-Dev-User'] = options.actorUserId;
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
   const response = await fetch(`${BASE}${path}`, {
@@ -160,6 +162,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     cache: 'no-store',
+    credentials: 'same-origin',
   });
 
   if (response.status === 204) return undefined as T;
